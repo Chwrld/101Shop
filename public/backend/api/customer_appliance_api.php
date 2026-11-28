@@ -75,6 +75,22 @@ try {
                 }
             }
 
+            // Must not input/add a same customer if it already has a record.
+            $existing = $customerHandler->findDuplicateCustomer(
+                $input['first_name'],
+                $input['last_name'],
+                $input['address'],
+                $input['phone_no']
+            );
+            if ($existing !== null) {
+                sendResponse(
+                    false,
+                    ['existing' => $existing],
+                    'Customer already has a record. A same customer cannot be added again.',
+                    409
+                );
+            }
+
             $result = $customerHandler->addCustomer(
                 $input['first_name'],
                 $input['last_name'],
@@ -83,6 +99,21 @@ try {
             );
 
             if ($result === false) {
+                // Lost a race or insert failed; never add a same customer twice.
+                $existing = $customerHandler->findDuplicateCustomer(
+                    $input['first_name'],
+                    $input['last_name'],
+                    $input['address'],
+                    $input['phone_no']
+                );
+                if ($existing !== null) {
+                    sendResponse(
+                        false,
+                        ['existing' => $existing],
+                        'Customer already has a record. A same customer cannot be added again.',
+                        409
+                    );
+                }
                 sendResponse(false, null, 'Failed to add customer', 500);
             }
             sendResponse(true, ['id' => $result], 'Customer added successfully', 201);
@@ -94,6 +125,24 @@ try {
                 if (empty($input[$field])) {
                     sendResponse(false, null, "Missing required field: $field", 400);
                 }
+            }
+
+            // Must not update into a same customer that already has a record
+            // (excluding the record being updated itself).
+            $existing = $customerHandler->findDuplicateCustomer(
+                $input['first_name'],
+                $input['last_name'],
+                $input['address'],
+                $input['phone_no'],
+                $input['customer_id']
+            );
+            if ($existing !== null) {
+                sendResponse(
+                    false,
+                    ['existing' => $existing],
+                    'Customer already has a record. A same customer cannot be added again.',
+                    409
+                );
             }
 
             $result = $customerHandler->updateCustomer(

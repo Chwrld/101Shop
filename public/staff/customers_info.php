@@ -677,7 +677,12 @@ $userSession = $auth->requireAuth('staff');
                         }
                     },
                     error: function(xhr) {
-                        alert('Error: ' + xhr.responseText);
+                        let msg = xhr.responseText;
+                        try {
+                            const r = JSON.parse(xhr.responseText);
+                            msg = r.message || r.error || msg;
+                        } catch (e) { /* keep raw response */ }
+                        alert('Error adding customer: ' + msg);
                     }
                 });
 

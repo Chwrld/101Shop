@@ -2456,39 +2456,7 @@ try {
             }, 100);
         });
 
-        // Assign-to-me button handler
-        $(document).on('click', '.assign-report', function(e) {
-            e.preventDefault();
-            const reportId = $(this).data('id');
-            const techName = window.currentStaffName || '';
-            if (!techName) {
-                showAlert('error', 'Cannot determine your staff name for assignment');
-                return;
-            }
-
-            if (!confirm('Assign report #' + reportId + ' to you (' + techName + ')?')) return;
-
-            $.ajax({
-                url: '../backend/api/service_api.php?action=assign',
-                method: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify({ report_id: reportId, technician: techName }),
-                success: function(res) {
-                    if (res && res.success) {
-                        showAlert('success', 'Report assigned successfully');
-                        loadServiceReports();
-                        // notify other tabs/dashboards
-                        try { localStorage.setItem('dashboardRefreshNeeded', Date.now()); } catch (e) {}
-                    } else {
-                        showAlert('error', 'Assign failed: ' + (res.message || 'Unknown'));
-                    }
-                },
-                error: function(xhr) {
-                    showAlert('error', 'Assign request failed');
-                }
-            });
-        });
-
+        
         // Service report list search input
         $(document).on('input', '#service-report-search', function() {
             filterServiceReports($(this).val());

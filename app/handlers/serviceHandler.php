@@ -738,7 +738,7 @@ class ServiceHandler {
                 sd.service_types, sd.total_amount
                 FROM {$this->servicereport_table} sr 
                 LEFT JOIN {$this->servicedetail_table} sd ON sr.report_id = sd.report_id
-                ORDER BY sr.date_in DESC
+                ORDER BY sr.report_id DESC
                 LIMIT ? OFFSET ?
             ");
 

@@ -2423,6 +2423,8 @@ $userSession = $auth->requireAuth('admin');
                 
                 if (!reportId) {
                     resetForm();
+                    $('#service-report-search').val('');
+                    $('#service-report-filter').val('All');
                 }
                 
                 // Refresh the service reports list from server to ensure accuracy

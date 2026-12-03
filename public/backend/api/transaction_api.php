@@ -20,14 +20,10 @@ requireApiAuth(['admin', 'staff']);
 $database = new Database();
 
 $db = $database->getConnection();
-if($db->connect_error) {
-    sendResponse(false, null, 'Database connection failed: ' . $db->connect_error, 500);
-}
 $transactionHandler = new transactionsHandlers($db);
 
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents('php://input'), true);
-$action = $_GET['action'] ?? '';
 
 $action = $_GET['action'] ?? '';
 
@@ -56,10 +52,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if(!$id || !is_numeric($id)) {
-                sendResponse(false, null, 'Valid Transaction ID required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $transactionHandler->getTransactionById($id);
             if(!$result['success']) {
@@ -73,7 +66,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $reportId = isset($input['report_id']) ? (int)$input['report_id'] : null;
+            $reportId = apiPositiveId($input['report_id'] ?? null);
             $customerName = isset($input['customer_name']) ? trim($input['customer_name']) : null;
             $applianceName = isset($input['appliance_name']) ? trim($input['appliance_name']) : null;
             $totalAmount = isset($input['total_amount']) ? $input['total_amount'] : null;
@@ -96,9 +89,9 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $transactionId = isset($input['transaction_id']) ? intval($input['transaction_id']) : null;
+            $transactionId = apiPositiveId($input['transaction_id'] ?? null);
             $paymentStatus = $input['payment_status'] ?? null;
-            $receivedById = isset($input['received_by']) ? intval($input['received_by']) : null;
+            $receivedById = isset($input['received_by']) && $input['received_by'] !== '' ? apiPositiveId($input['received_by']) : null;
             $paymentMethod = $input['payment_method'] ?? null;
             $referenceNumber = $input['reference_number'] ?? null;
             $paymentDueDate = $input['payment_due_date'] ?? null;
@@ -136,7 +129,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $transactionId = isset($input['transaction_id']) ? intval($input['transaction_id']) : null;
+            $transactionId = apiPositiveId($input['transaction_id'] ?? null);
             $paymentDueDate = isset($input['payment_due_date']) ? trim($input['payment_due_date']) : null;
 
             if(!$transactionId || !$paymentDueDate) {
@@ -168,5 +161,5 @@ try {
     }
 } catch(Exception $e) {
     error_log("API Exception: " . $e->getMessage());
-    sendResponse(false, null, $e->getMessage(), 500);
+    sendResponse(false, null, 'An internal error occurred', 500);
 }

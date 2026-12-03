@@ -20,10 +20,6 @@ requireApiAuth(['admin']);
 $database = new Database();
 $db = $database->getConnection();
 
-if ($db->connect_error) {
-    sendResponse(false, null, 'Database connection failed: ' . $db->connect_error, 500);
-}
-
 $archiveHandler = new ArchiveHandler($db);
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -51,11 +47,7 @@ try {
             }
 
             $input = json_decode(file_get_contents('php://input'), true);
-            $archiveId = $input['archive_id'] ?? null;
-
-            if (!$archiveId) {
-                sendResponse(false, null, 'Archive ID is required', 400);
-            }
+            $archiveId = apiPositiveId($input['archive_id'] ?? null);
 
             $result = $archiveHandler->restoreRecord($archiveId);
             
@@ -70,7 +62,7 @@ try {
             sendResponse(false, null, 'Invalid action specified', 400);
             break;
     }
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log("Archive API Exception: " . $e->getMessage());
-    sendResponse(false, null, $e->getMessage(), 500);
+    sendResponse(false, null, 'An internal error occurred', 500);
 }

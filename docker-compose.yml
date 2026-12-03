@@ -31,6 +31,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database/schema/repairsystem.sql:/docker-entrypoint-initdb.d/repairsystem.sql
+      - ./database/migrations/add_security_tables.sql:/docker-entrypoint-initdb.d/security-tables.sql
     networks:
       - repair-network
 

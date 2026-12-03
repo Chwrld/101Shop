@@ -539,7 +539,7 @@
                         if (role) {
                             url = STAFF_API_URL + `?action=getStaffsByRole&role=${encodeURIComponent(role)}`;
                         } else {
-                            url = STAFF_API_URL + '?action=getAllStaffs&page=1&itemsPerPage=1000';
+                            url = STAFF_API_URL + '?action=getStaffsByRole';
                         }
 
                         transformFn = item => ({
@@ -746,12 +746,12 @@
                         }
 
                         const $select = $row.find('.part-select');
-                        let $option = $select.find(`option:contains("${part.part_name}")`);
+                        let $option = $select.find(`option:contains("${escHtml(part.part_name)}")`);
 
                         if ($option.length === 0) {
                             $select.append(`
-                                <option value="custom" selected data-price="${part.unit_price}">
-                                    ${part.part_name} - ₱${part.unit_price}
+                                <option value="custom" selected data-price="${escHtml(part.unit_price)}">
+                                    ${escHtml(part.part_name)} - ₱${escHtml(part.unit_price)}
                                 </option>`);
                             $option = $select.find('option:last');
                         }
@@ -895,9 +895,9 @@
                     $tbody.append(`
                         <tr>
                             <td>${report.report_id}</td>
-                            <td>${report.customer_name}</td>
-                            <td>${report.appliance_name}</td>
-                            <td>${serviceTypes}</td>
+                            <td>${escHtml(report.customer_name)}</td>
+                            <td>${escHtml(report.appliance_name)}</td>
+                            <td>${escHtml(serviceTypes)}</td>
                             <td>${dateIn}</td>
                             <td>${statusBadge}</td>
                             <td>${totalAmount.toFixed(2)}</td>
@@ -1155,7 +1155,7 @@
             $('.alert-notification').remove();
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-disimissible fade show">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;

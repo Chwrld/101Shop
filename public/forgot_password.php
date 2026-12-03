@@ -1,9 +1,11 @@
+<?php require_once __DIR__ . '/bootstrap.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Forgot Password - Repair Service</title>
     <link rel="shortcut Icon" href="img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="css/bootstrap.min.css">
@@ -42,8 +44,6 @@
                                 submitButton.disabled = true;
                                 submitButton.textContent = 'Sending...';
                                 messageDiv.style.display = 'none';
-
-                                console.log('Sending request with email:', email);
                                 fetch('backend/api/reset_password_api.php', {
                                         method: 'POST',
                                         headers: {
@@ -54,7 +54,6 @@
                                         })
                                     })
                                     .then(response => {
-                                        console.log('Response status:', response.status);
                                         if (!response.ok) {
                                             return response.json().then(err => {
                                                 throw new Error(err.message || `HTTP error! status: ${response.status}`);
@@ -63,7 +62,6 @@
                                         return response.json();
                                     })
                                     .then(data => {
-                                        console.log('Response data:', data);
                                         messageDiv.className = 'alert mt-3 ' + (data.success ? 'alert-success' : 'alert-danger');
                                         messageDiv.textContent = data.message || (data.success ? 'Success!' : 'An error occurred');
                                         messageDiv.style.display = 'block';
@@ -94,6 +92,7 @@
     </div>
     <script src="js/jquery-3.3.1.min.js"></script>
     <script src="js/bootstrap.min.js"></script>
+    <script src="js/security.js"></script>
 </body>
 
 </html>

@@ -188,6 +188,60 @@ Docker is also supported for local development and self-hosted deployments; see 
 - Verify system time is correct
 - Ensure reset_token_expiry field is TIMESTAMP
 
+## Security Hardening
+
+The application includes the following protections:
+
+- **CSRF tokens** on every state-changing request. Tokens are issued per session
+  and sent on same-origin writes by `public/js/security.js` via the `X-CSRF-Token`
+  header. Classic forms carry a hidden `csrf_token` field. Logout is POST-only.
+- **Rate limiting** for login (per IP and per username), password-reset emails,
+  reset-token attempts, and API traffic. Limits are stored in the `rate_limits`
+  table. Apply `database/migrations/add_security_tables.sql` before serving
+  requests. Docker initializes it for new database volumes. Limits return
+  HTTP `429` with `Retry-After`. If the store is unavailable, login and password
+  reset return `503`. Other APIs log the failure and continue with session and
+  role validation.
+- **Transport security**: production HTTP requests redirect to HTTPS and
+  `Strict-Transport-Security` is sent over verified TLS. Set `APP_ENV=production`
+  and configure a canonical `APP_URL`. To use Apache's configured host instead,
+  set `ServerName`, `UseCanonicalName On`, and `SetEnv APP_CANONICAL_SERVER_NAME 1`
+  in server or virtual-host configuration.
+- **CORS**: the app is strictly same-origin. No `Access-Control-Allow-Origin`
+  headers are emitted. Origin checks include scheme, host, and effective port.
+  Same-origin preflights return `204` and cross-origin preflights return `403`.
+- **Security headers**: CSP in report-only mode, COOP, CORP,
+  `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`.
+- **Injection hardening**: prepared statements, explicit `utf8mb4` on both PDO
+  and mysqli connections, output escaping on rendered values, integer ID
+  validation, and generic API errors that do not leak exception details.
+
+Relevant environment variables (see `.env.example`):
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_ENV` | Set to `production` to enable HTTPS redirect and HSTS. |
+| `APP_URL` | Canonical HTTPS origin, with an optional port. Configure the reset link base separately in the mail configuration. |
+| `TRUSTED_PROXIES` | Comma-separated exact proxy IPs trusted for `X-Forwarded-Proto` and `X-Forwarded-For`. Proxies should overwrite the scheme header and append the connecting client IP or replace the address header. |
+| `CSP_REPORT_URI` | Optional CSP violation collector. |
+
+Run the security smoke tests against a running instance:
+
+```bash
+bash scripts/security-smoke.sh http://localhost:8080
+```
+
+Use an isolated instance with a migrated database. The smoke script consumes
+the login rate limit on the current client IP. To check the HTTPS redirect as
+well, pass a production HTTP endpoint and its expected HTTPS origin as the
+second and third arguments.
+
+Build the flattened InfinityFree artifact with `bash scripts/build-infinityfree.sh`.
+Serve it with Apache and allow `AuthConfig` overrides so the bundled
+`.htaccess` files protect `app/`, `vendor/`, and `storage/`. The build excludes
+local credentials and runtime logs. Configure database and mail credentials on
+the host after uploading.
+
 ## Security Notes
 
 - Never commit `app/config/mail.php` as it contains sensitive information

@@ -97,6 +97,7 @@ try {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?= csrf_meta() ?>
     <title>Dashboard</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -840,6 +841,7 @@ try {
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
     <script>

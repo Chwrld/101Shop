@@ -10,8 +10,8 @@ return [
         'from_name' => 'Repair System' // Sender name
     ],
     'options' => [
-        'base_url' => (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http')
-            . '://' . $_SERVER['HTTP_HOST'],
+        // Set this to your public origin in production, e.g. https://example.com.
+        'base_url' => getenv('MAIL_BASE_URL') ?: getenv('APP_URL') ?: 'http://localhost:8080',
         'token_expiry' => 3600, // 1 hour in seconds
         'reset_link_expiry' => '+1 hour' // 1 hour from now
     ]

@@ -43,16 +43,14 @@ try{
                     sendResponse(false, null, $result['message'], 400);
                 }
                 sendResponse(true, $result['data'], $result['message'] ?: 'Parts loaded');
-            } catch (Exception $e) {
-                sendResponse(false, null, $e->getMessage(), 400);
+            } catch (Throwable $e) {
+                error_log('API error: ' . $e->getMessage());
+                sendResponse(false, null, 'An internal error occurred', 500);
             }
             break;
 
         case 'getPartsById': 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Part ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $partHandler->getPartsById($id);
             if (!$result) {
@@ -62,6 +60,9 @@ try{
             break;
 
         case 'addPart':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'parts_no', 'description', 'quantity_stock'
             ];
@@ -88,6 +89,9 @@ try{
             break;
 
         case 'updatePart':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'part_id', 'parts_no', 'description', 'quantity_stock'
             ];
@@ -100,7 +104,7 @@ try{
             $price = isset($input['price']) && $input['price'] !== '' ? $input['price'] : null;
 
             $result = $partHandler->updateParts(
-                $input['part_id'],
+                apiPositiveId($input['part_id'] ?? null),
                 $input['parts_no'],
                 $input['description'],
                 $price,
@@ -118,10 +122,7 @@ try{
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if(!$id) {
-                sendResponse(false, null, 'Part ID required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $partHandler->deleteParts($id);
             if (is_array($result) && isset($result['success'])) {
@@ -139,7 +140,8 @@ try{
             break;
             
     }
-} catch (Exception $e) {
-    sendResponse(false, null, $e->getMessage(), 400);
+} catch (Throwable $e) {
+    error_log('API error: ' . $e->getMessage());
+    sendResponse(false, null, 'An internal error occurred', 500);
 }
 ?>

@@ -8,7 +8,7 @@
 #
 # Usage:
 #   bash scripts/build-infinityfree.sh
-#   php -S localhost:8000 -t dist-infinityfree   # verify locally first
+#   Verify using Apache with AllowOverride AuthConfig enabled.
 #
 # Then upload the CONTENTS of dist-infinityfree/ into htdocs/.
 #
@@ -32,11 +32,16 @@ mkdir -p "$OUT"
 # 1. Flatten public/ into the document root
 cp -r public/. "$OUT/"
 
-# 2. Copy the rest alongside
-cp -r app vendor storage "$OUT/"
+# 2. Copy the application and dependencies. Runtime storage starts empty.
+cp -r app vendor "$OUT/"
+mkdir -p "$OUT/storage"
 
-# 3. The runtime config files are created on the server, never committed.
-rm -f "$OUT/app/config/database.local.php" "$OUT/app/config/mail.local.php"
+# 3. Protect internal directories and leave local configuration and logs out.
+rm -f "$OUT/app/config/database.local.php" "$OUT/app/config/mail.local.php" "$OUT/app/config/mail.php"
+find "$OUT" -type f \( -name '*.log' -o -name 'error_log' -o -name '.env' -o -name '.env.*' \) -delete
+for internal in app vendor storage; do
+    printf 'Require all denied\n' > "$OUT/$internal/.htaccess"
+done
 
 # 4. Shift ONLY the references that point at app/, vendor/ or storage/.
 #    Files inside public/ moved together, so their relative paths must stay

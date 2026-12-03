@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../security/request.php';
 require_once __DIR__ . '/bootstrapArchive.php';
 
 class ArchiveHandler {
@@ -75,7 +76,7 @@ class ArchiveHandler {
 
         $execResult = $stmt->execute();
         if ($execResult === false) {
-            error_log('ArchiveHandler->archiveRecord execute failed: ' . $stmt->error . ' | SQL: ' . $query . ' | data: ' . substr($deleted_json, 0, 2000));
+            error_log('ArchiveHandler->archiveRecord execute failed: ' . $stmt->error);
             // Return true to not break deletion even if archiving fails
             return true;
         }
@@ -146,7 +147,7 @@ class ArchiveHandler {
                 'id' => $row['id'],
                 'table_name' => $row['table_name'],
                 'record_id' => $row['record_id'],
-                'deleted_data' => json_decode($row['deleted_data'], true),
+                'deleted_data' => security_redact_credentials(json_decode($row['deleted_data'], true)),
                 'deleted_by' => $row['deleted_by'],
                 'deleted_at' => $row['deleted_at'],
                 'reason' => $row['reason']
@@ -166,36 +167,45 @@ class ArchiveHandler {
         ];
     }
 
-    public function restoreRecord($archive_id) {
-        // Get the archived record
-        $query = "SELECT * FROM " . $this->table_name . " WHERE id = ?";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bind_param("i", $archive_id);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($row = $result->fetch_assoc()) {
-            $table_name = $row['table_name'];
-            $deleted_data = json_decode($row['deleted_data'], true);
-            
-            // Restore the record to the original table
-            $columns = array_keys($deleted_data);
-            $placeholders = str_repeat('?,', count($columns) - 1) . '?';
-            
-            $restore_query = "INSERT INTO {$table_name} (" . implode(',', $columns) . ") VALUES ({$placeholders})";
-            $restore_stmt = $this->conn->prepare($restore_query);
-            $restore_stmt->bind_param(str_repeat('s', count($columns)), ...array_values($deleted_data));
-            
-            if ($restore_stmt->execute()) {
-                // Delete from archive
-                $delete_query = "DELETE FROM " . $this->table_name . " WHERE id = ?";
-                $delete_stmt = $this->conn->prepare($delete_query);
-                $delete_stmt->bind_param("i", $archive_id);
-                return $delete_stmt->execute();
+    public function restoreRecord($archive_id): bool
+    {
+        $this->conn->begin_transaction();
+        try {
+            $stmt = $this->conn->prepare("SELECT table_name, deleted_data FROM archive_records WHERE id = ? FOR UPDATE");
+            $stmt->bind_param('i', $archive_id);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $table = $row['table_name'] ?? '';
+            $data = json_decode($row['deleted_data'] ?? 'null', true);
+
+            $allowedTables = ['customers', 'appliances', 'parts', 'staffs', 'service_prices',
+                'service_reports', 'service_details', 'parts_used', 'transactions'];
+            if (!in_array($table, $allowedTables, true) || !is_array($data) || !$data) {
+                $this->conn->rollback();
+                error_log('Invalid archive data for archive ID ' . $archive_id);
+                return false;
             }
+            if ($table === 'staffs') {
+                unset($data['reset_token'], $data['reset_token_expiry']);
+            }
+
+            $columns = array_map(static function ($column): string {
+                return '`' . str_replace('`', '``', $column) . '`';
+            }, array_keys($data));
+            $placeholders = implode(',', array_fill(0, count($columns), '?'));
+            $stmt = $this->conn->prepare("INSERT INTO {$table} (" . implode(',', $columns) . ") VALUES ({$placeholders})");
+            $values = array_values($data);
+            $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+            $stmt->execute();
+
+            $stmt = $this->conn->prepare("DELETE FROM archive_records WHERE id = ?");
+            $stmt->bind_param('i', $archive_id);
+            $stmt->execute();
+            $this->conn->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            throw $e;
         }
-        
-        return false;
     }
 }
-?>

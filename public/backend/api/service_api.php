@@ -52,7 +52,7 @@ function safeParseDate($value) {
     // Fallback to flexible parsing with exception handling
     try {
         return new DateTime($value);
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         error_log('safeParseDate: failed to parse date "' . $value . '": ' . $e->getMessage());
         return null;
     }
@@ -62,9 +62,6 @@ requireApiAuth(['admin', 'staff']);
 $database = new Database();
 
 $db = $database->getConnection();
-if ($db->connect_error) {
-    sendResponse(false, null, 'Database connection failed: ' . $db->connect_error, 500);
-}
 $serviceHandler = new ServiceHandler($db);
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -108,10 +105,7 @@ try {
                     sendResponse(false, null, 'Method is incorrect', 405);
                 }
 
-                $id = $_GET['id'] ?? null;
-                if (!$id || !is_numeric($id)) {
-                    sendResponse(false, null, 'Valid Report ID required', 400);
-                }
+                $id = apiPositiveId($_GET['id'] ?? null);
 
                 $result = $serviceHandler->getById($id);
                 if (!$result['success']) {
@@ -119,10 +113,10 @@ try {
                         ". Data: " . var_export($result['data'], true));
                 }
                 sendResponse($result['success'], $result['data'], $result['message']);
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 error_log("Create API Error: " . $e->getMessage());
                 error_log("Stack trace: " . $e->getTraceAsString());
-                sendResponse(false, null, 'Create failed: ' . $e->getMessage(), 500);
+                sendResponse(false, null, 'Create failed. Please try again.', 500);
             }
             break;
 
@@ -153,11 +147,7 @@ try {
                             continue;
                         }
                         
-                        $partId = isset($part['part_id']) ? $part['part_id'] : null;
-                        if (!$partId) {
-                            error_log("Part ID missing for part: " . print_r($part, true));
-                            sendResponse(false, null, "Part ID not found for {$part['part_name']}", 400);
-                        }
+                        $partId = apiPositiveId($part['part_id'] ?? null);
                         
                         error_log("Checking stock for part ID: {$partId}, requested quantity: {$part['quantity']}");
                         $partDetails = $partsHandler->getPartsById($partId);
@@ -282,25 +272,21 @@ try {
                         
                         try {
                             // Get the part ID from the selected option value
-                            $partId = isset($part['part_id']) ? $part['part_id'] : null;
-                            if (!$partId) {
-                                error_log("Missing partId in input: " . print_r($part, true));
-                                throw new Exception("Part ID not found for {$part['part_name']}");
-                            }
+                            $partId = (int) $part['part_id'];
                             $partsHandler->deductQuantity($partId, $part['quantity']);
-                        } catch (Exception $e) {
+                        } catch (Throwable $e) {
                             error_log("Failed to deduct part quantity: " . $e->getMessage());
-                            sendResponse(false, null, "Failed to update quantity for part {$part['part_name']}: " . $e->getMessage(), 500);
+                            sendResponse(false, null, 'Unable to update part quantity. Please try again.', 500);
                         }
                     }
                 }
 
                 // Return a consistent report_id key for client consumption
                 sendResponse(true, ['report_id' => $result['data']], 'Service report created successfully', 201);
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 error_log("Create API Error: " . $e->getMessage());
                 error_log("Stack trace: " . $e->getTraceAsString());
-                sendResponse(false, null, 'Create failed: ' . $e->getMessage(), 500);
+                sendResponse(false, null, 'Create failed. Please try again.', 500);
             }
             break;
 
@@ -316,10 +302,7 @@ try {
                 error_log("Status value received: '" . ($input['status'] ?? 'MISSING') . "' (type: " . gettype($input['status'] ?? null) . ")");
                 error_log("====== UPDATE API DEBUG END ======");
 
-                $id = $_GET['id'] ?? null;
-                if (!$id) {
-                    sendResponse(false, null, 'Report ID required', 400);
-                }
+                $id = apiPositiveId($_GET['id'] ?? null);
 
                 $required = ['customer_name', 'appliance_name', 'date_in', 'status'];
                 foreach ($required as $field) {
@@ -421,10 +404,10 @@ try {
                 }
 
                 sendResponse(true, null, 'Service report updated successfully');
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 error_log("Update API Error: " . $e->getMessage());
                 error_log("Stack trace: " . $e->getTraceAsString());
-                sendResponse(false, null, 'Update failed: ' . $e->getMessage(), 500);
+                sendResponse(false, null, 'Update failed. Please try again.', 500);
             }
 
             break;
@@ -436,10 +419,7 @@ try {
             }
 
             try {
-                $reportId = $input['report_id'] ?? $_GET['id'] ?? null;
-                if (!$reportId || !is_numeric($reportId)) {
-                    sendResponse(false, null, 'Valid Report ID required', 400);
-                }
+                $reportId = apiPositiveId($input['report_id'] ?? $_GET['id'] ?? null);
 
                 $assignments = [];
                 foreach (['receptionist', 'manager', 'technician', 'released_by'] as $field) {
@@ -454,9 +434,9 @@ try {
 
                 $result = $serviceHandler->updateAssignment((int)$reportId, $assignments);
                 sendResponse($result['success'], $result['data'] ?? null, $result['message'] ?? '');
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 error_log('Assign API Error: ' . $e->getMessage());
-                sendResponse(false, null, 'Assign failed: ' . $e->getMessage(), 500);
+                sendResponse(false, null, 'Assign failed. Please try again.', 500);
             }
 
             break;
@@ -466,10 +446,7 @@ try {
                 sendResponse(false, null, 'Method is incorrect', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Report ID required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             error_log("Service API delete called: id=" . $id . ", method=" . $method);
             $result = $serviceHandler->delete($id);
@@ -494,7 +471,7 @@ try {
 
             break;
     }
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log("API Exception: " . $e->getMessage());
-    sendResponse(false, null, $e->getMessage(), 500);
+    sendResponse(false, null, 'An internal error occurred', 500);
 }

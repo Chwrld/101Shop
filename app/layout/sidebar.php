@@ -57,7 +57,10 @@
             </div>
             <div class="modal-footer justify-content-center">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                <a href="../authentication/logout.php" class="btn btn-danger" id="confirmLogout">Logout</a>
+                <form method="post" action="../authentication/logout.php" class="d-inline">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-danger" id="confirmLogout">Logout</button>
+                </form>
             </div>
         </div>
     </div>

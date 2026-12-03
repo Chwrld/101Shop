@@ -10,6 +10,7 @@ $userSession = $auth->requireAuth('staff');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?= csrf_meta() ?>
     <title>Parts Management</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -229,6 +230,7 @@ $userSession = $auth->requireAuth('staff');
     
    
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
     <script type="text/javascript">
@@ -242,7 +244,7 @@ $userSession = $auth->requireAuth('staff');
 
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-dismissible fade show">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;
@@ -300,7 +302,7 @@ $userSession = $auth->requireAuth('staff');
                         } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
-                            $('#partsTableBody').html('<tr><td colspan="5">Error: ' + errorMsg + '</td></tr>');
+                            $('#partsTableBody').html('<tr><td colspan="5">Error: ' + escHtml(errorMsg) + '</td></tr>');
                         }
                     },
                     error: function(xhr, status, error) {
@@ -333,8 +335,8 @@ $userSession = $auth->requireAuth('staff');
                     const html = parts.map(part => {
                         return `<tr>
                                     <td>${part.part_id || ''}</td>
-                                    <td>${part.part_no || ''}</td>
-                                    <td>${part.description || ''}</td>
+                                    <td>${escHtml(part.part_no || '')}</td>
+                                    <td>${escHtml(part.description || '')}</td>
                                     <td>${part.price || ''}</td>
                                     <td>${part.quantity_stock || ''}</td>
                                 </tr>`;

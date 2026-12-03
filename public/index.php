@@ -8,6 +8,7 @@ require_once __DIR__ . '/bootstrap.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Login - Repair Service</title>
     <link rel="shortcut Icon" href="img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="css/bootstrap.min.css">
@@ -33,11 +34,15 @@ require_once __DIR__ . '/bootstrap.php';
 
                             <div class="text-muted">User Login</div>
 
-                            <?php if (isset($_SESSION['login_error'])): ?>
+                            <?php if (isset($_SESSION['success_message'])): ?>
+                                <div class="alert alert-success mt-3"><?= e($_SESSION['success_message']) ?></div>
+                                <?php unset($_SESSION['success_message']); ?>
+                            <?php endif; ?>
+                            <?php if (isset($_SESSION['login_error']) || isset($_SESSION['reset_error'])): ?>
                                 <div class="alert alert-danger mt-3">
                                     <?php
-                                    echo $_SESSION['login_error']; // allow HTML for line breaks
-                                    unset($_SESSION['login_error']);
+                                    echo nl2br(e($_SESSION['login_error'] ?? $_SESSION['reset_error']));
+                                    unset($_SESSION['login_error'], $_SESSION['reset_error']);
                                     ?>
                                 </div>
                             <?php endif; ?>
@@ -45,13 +50,14 @@ require_once __DIR__ . '/bootstrap.php';
                         </div>
 
                         <form action="./authentication/auth.php" method="POST" autocomplete="off">
+                            <?= csrf_field() ?>
                             <div class="form-group">
                                 <label for="username">Username</label>
                                 <input type="text" class="form-control" id="username" name="username" placeholder="Enter username" required
                                     value="<?php
                                             $username = '';
                                             if (isset($_SESSION['attempted_username'])) {
-                                                $username = htmlspecialchars($_SESSION['attempted_username']);
+                                                $username = e($_SESSION['attempted_username']);
                                                 unset($_SESSION['attempted_username']);
                                             }
                                             echo $username;
@@ -74,6 +80,7 @@ require_once __DIR__ . '/bootstrap.php';
     </div>
     <script src="js/jquery-3.3.1.min.js"></script>
     <script src="js/bootstrap.min.js"></script>
+    <script src="js/security.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const passwordInput = document.getElementById('password');

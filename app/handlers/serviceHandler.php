@@ -347,7 +347,8 @@ class ServiceHandler {
             $this->conn->rollback();
             error_log("ServiceHandler Error: " . $e->getMessage());
             error_log("Stack trace: " . $e->getTraceAsString());
-            return $this->formatResponse(false, null, 'Create Failed: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -596,7 +597,8 @@ class ServiceHandler {
 
             return $this->formatResponse(true, $data);
         } catch(Exception $e) {
-            return $this->formatResponse(false, null, 'Failed to retrieve report: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
     
@@ -667,14 +669,16 @@ class ServiceHandler {
 
             if (!$stmt) {
                 error_log("ServiceHandler::getAll - Prepare failed: " . $this->conn->error);
-                return $this->formatResponse(false, null, 'Failed to prepare query: ' . $this->conn->error);
+                error_log(__METHOD__ . ': ' . $this->conn->error);
+                return $this->formatResponse(false, null, 'An internal error occurred');
             }
 
             $stmt->bind_param("ii", $limit, $offset);
             
             if (!$stmt->execute()) {
                 error_log("ServiceHandler::getAll - Execute failed: " . $stmt->error);
-                return $this->formatResponse(false, null, 'Failed to execute query: ' . $stmt->error);
+                error_log(__METHOD__ . ': ' . $stmt->error);
+                return $this->formatResponse(false, null, 'An internal error occurred');
             }
             
             $result = $stmt->get_result();
@@ -700,7 +704,8 @@ class ServiceHandler {
             return $this->formatResponse(true, $reports);
         } catch(Exception $e) {
             error_log("ServiceHandler::getAll - Exception: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to retrieve reports: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -742,7 +747,8 @@ class ServiceHandler {
                 $id
             );
             if(!$stmt->execute()) {
-                    return $this->formatResponse(false, null, $stmt->error);
+                    error_log(__METHOD__ . ': ' . $stmt->error);
+                    return $this->formatResponse(false, null, 'An internal error occurred');
             }
 
             // Log the activity
@@ -756,7 +762,8 @@ class ServiceHandler {
             return $this->formatResponse(true, null, 'Report updated successfully');
 
         } catch(Exception $e) {
-            return $this->formatResponse(false, null, 'Failed to update reports: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     
        
@@ -832,7 +839,8 @@ class ServiceHandler {
 
         } catch(Exception $e) {
             $this->conn->rollback();
-            return $this->formatResponse(false, null, 'Failed to update details: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         } 
     }
 
@@ -878,7 +886,8 @@ class ServiceHandler {
 
         } catch(Exception $e) {
             $this->conn->rollback();
-            return $this->formatResponse(false, null, 'Failed to update details: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -961,7 +970,8 @@ class ServiceHandler {
             return $this->formatResponse(true, null, 'Assignment updated successfully');
         } catch (Exception $e) {
             $this->conn->rollback();
-            return $this->formatResponse(false, null, 'Failed to update assignment: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -991,12 +1001,13 @@ class ServiceHandler {
                 } catch (Exception $e) {
                     error_log('Archive logging error for parts_used: ' . $e->getMessage());
                     $archive_success = false;
-                    $archive_failed_items[] = ['type' => 'parts_used', 'id' => $part['part_used_id'], 'error' => $e->getMessage()];
+                    $archive_failed_items[] = ['type' => 'parts_used', 'id' => $part['part_used_id']];
                 }
             }
                 if (!$archive_success) {
                     $this->conn->rollback();
-                    return $this->formatResponse(false, null, 'Failed to archive parts_used. Failed to archive: ' . json_encode($archive_failed_items));
+                    error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                    return $this->formatResponse(false, null, 'Unable to archive the record');
                 }
 
             // Delete parts used
@@ -1019,12 +1030,13 @@ class ServiceHandler {
                 } catch (Exception $e) {
                     error_log('Archive logging error for service_details: ' . $e->getMessage());
                     $archive_success = false;
-                    $archive_failed_items[] = ['type' => 'service_details', 'id' => $detail['detail_id'], 'error' => $e->getMessage()];
+                    $archive_failed_items[] = ['type' => 'service_details', 'id' => $detail['detail_id']];
                 }
             }
                 if (!$archive_success) {
                     $this->conn->rollback();
-                    return $this->formatResponse(false, null, 'Failed to archive service_details. Failed to archive: ' . json_encode($archive_failed_items));
+                    error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                    return $this->formatResponse(false, null, 'Unable to archive the record');
                 }
 
             // Delete service details
@@ -1047,12 +1059,13 @@ class ServiceHandler {
                 } catch (Exception $e) {
                     error_log('Archive logging error for transactions: ' . $e->getMessage());
                     $archive_success = false;
-                    $archive_failed_items[] = ['type' => 'transactions', 'id' => $transaction['transaction_id'], 'error' => $e->getMessage()];
+                    $archive_failed_items[] = ['type' => 'transactions', 'id' => $transaction['transaction_id']];
                 }
             }
                 if (!$archive_success) {
                     $this->conn->rollback();
-                    return $this->formatResponse(false, null, 'Failed to archive transactions. Failed to archive: ' . json_encode($archive_failed_items));
+                    error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                    return $this->formatResponse(false, null, 'Unable to archive the record');
                 }
 
             // Delete transactions
@@ -1074,11 +1087,12 @@ class ServiceHandler {
             } catch (Exception $e) {
                 error_log('Archive logging error for service_reports: ' . $e->getMessage());
                 $archive_success = false;
-                $archive_failed_items[] = ['type' => 'service_reports', 'id' => $id, 'error' => $e->getMessage()];
+                $archive_failed_items[] = ['type' => 'service_reports', 'id' => $id];
             }
                 if (!$archive_success) {
                     $this->conn->rollback();
-                    return $this->formatResponse(false, null, 'Failed to archive service_reports. Failed to archive: ' . json_encode($archive_failed_items));
+                    error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                    return $this->formatResponse(false, null, 'Unable to archive the record');
                 }
 
             // Log the activity
@@ -1104,7 +1118,8 @@ class ServiceHandler {
 
         } catch(Exception $e) {
             $this->conn->rollback();
-            return $this->formatResponse(false, null, 'Failed to archive service report: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 

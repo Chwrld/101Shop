@@ -1,46 +1,9 @@
 <?php
-// Prevent PHP from displaying errors directly
-error_reporting(E_ALL);
-ini_set('display_errors', 0);
-
-// Set timezone to match MySQL server
-date_default_timezone_set('Asia/Manila');
-
-// Custom error handler to convert PHP errors to JSON responses
-set_error_handler(function ($errno, $errstr, $errfile, $errline) {
-  error_log("PHP Error: [$errno] $errstr in $errfile on line $errline");
-  http_response_code(500);
-  echo json_encode([
-    'success' => false,
-    'message' => 'Internal Server Error',
-    'error' => 'Please check server logs for details'
-  ]);
-  exit;
-});
-
-// Handle fatal errors
-register_shutdown_function(function () {
-  $error = error_get_last();
-  if ($error !== NULL && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
-    error_log("Fatal Error: " . $error['message'] . " in " . $error['file'] . " on line " . $error['line']);
-    http_response_code(500);
-    echo json_encode([
-      'success' => false,
-      'message' => 'Internal Server Error',
-      'error' => 'Please check server logs for details'
-    ]);
-  }
-});
-
-require_once __DIR__ . '/../../../vendor/autoload.php';
-require_once __DIR__ . '/../../../app/handlers/staffsHandler.php';
+require_once __DIR__ . '/../../bootstrap.php';
 require_once __DIR__ . '/../../../app/handlers/Database.php';
+require_once __DIR__ . '/../../../app/handlers/staffsHandler.php';
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\SMTP;
-use PHPMailer\PHPMailer\Exception;
-
-header("Content-Type: application/json");
+header('Content-Type: application/json');
 
 function sendResponse($success, $data = null, $message = '', $httpCode = 200)
 {
@@ -80,8 +43,11 @@ function loadMailConfig()
     }
   }
 
-  if (empty($loadedConfig['options']['base_url'])) {
-    throw new \Exception('Mail configuration missing options.base_url.');
+  $base = $loadedConfig['options']['base_url'] ?? '';
+  $origin = is_string($base) ? security_url_origin($base, true) : '';
+  if ($origin === '' || strpbrk($base, '?#') !== false
+      || (security_is_production() && strpos($origin, 'https://') !== 0)) {
+    throw new \Exception('Mail configuration requires a valid reset link base URL.');
   }
 
   $config = $loadedConfig;
@@ -126,7 +92,8 @@ function sendResetEmail($email, $token, $config)
 
     // Content
     $baseUrl = rtrim($config['options']['base_url'], '/');
-    $resetLink = $baseUrl . "/reset_password.php?token=" . urlencode($token);
+    $resetLink = $baseUrl . "/reset_password.php?token=" . rawurlencode($token);
+    $resetLink = e($resetLink);
 
     $mail->isHTML(true);
     $mail->Subject = 'Password Reset Request';
@@ -142,107 +109,56 @@ function sendResetEmail($email, $token, $config)
     return true;
   } catch (\Exception $e) {
     error_log("Mailer Error: " . $e->getMessage());
-    return ['success' => false, 'message' => 'Failed to send reset email'];
+    return false;
   }
 }
 
-try {
-  error_log("Initializing database connection...");
-  $database = new Database();
-  $db = $database->getConnection();
-  if (!$db) {
-    error_log("Database connection failed");
-    sendResponse(false, null, 'Database connection failed', 500);
-  }
-  error_log("Database connection successful");
-
-  $staffHandler = new StaffsHandler($db);
-  if (!$staffHandler) {
-    error_log("Failed to initialize StaffsHandler");
-    sendResponse(false, null, 'Staff handler initialization failed', 500);
-  }
-  error_log("Staff handler initialized successfully");
-} catch (\Exception $e) {
-  error_log("Database initialization error: " . $e->getMessage());
-  sendResponse(false, null, 'Database initialization failed', 500);
-}
-
-$method = $_SERVER['REQUEST_METHOD'];
-
-if ($method === 'OPTIONS') {
-  sendResponse(true);
-}
-
-if ($method !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+  header('Allow: POST');
   sendResponse(false, null, 'Method not allowed', 405);
 }
+csrf_require(true);
+
+$input = json_decode(file_get_contents('php://input'), true);
+if (json_last_error() !== JSON_ERROR_NONE) {
+  sendResponse(false, null, 'Invalid JSON data', 400);
+}
+$email = $input['email'] ?? '';
+if (!is_string($email) || !filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {
+  sendResponse(false, null, 'A valid email address is required', 400);
+}
+$email = trim($email);
+
+$limits = security_config()['rate_limit'];
+rate_limit_assert('reset_ip', security_client_ip(), $limits['reset_per_ip_per_hour'], 3600, true, true);
+rate_limit_assert('reset_email', hash('sha256', strtolower($email)), $limits['reset_per_email_per_hour'], 3600, true, true);
 
 try {
-  error_log("Processing reset password request");
-  $rawInput = file_get_contents('php://input');
-
-  $input = json_decode($rawInput, true);
-  if (json_last_error() !== JSON_ERROR_NONE) {
-    error_log("JSON decode error: " . json_last_error_msg());
-    sendResponse(false, null, 'Invalid JSON data', 400);
-  }
-
-  $email = $input['email'] ?? '';
-  error_log("Email received: " . $email);
-
-  if (empty($email)) {
-    error_log("Email is empty");
-    sendResponse(false, null, 'Email is required', 400);
-  }
-
-  // Check if email exists
-  error_log("Checking if email exists in database");
+  $staffHandler = new StaffsHandler((new Database())->getConnection());
   $staff = $staffHandler->getStaffByEmail($email);
-  error_log("Staff lookup result: " . ($staff ? "Found" : "Not found"));
+} catch (Throwable $e) {
+  error_log('Password reset lookup failed: ' . $e->getMessage());
+  sendResponse(false, null, 'Service temporarily unavailable. Please try again later.', 503);
+}
 
-  if (!$staff) {
-    error_log('Password reset requested for an unregistered address');
-    sendResponse(true, null, 'If that email is registered, a reset link has been sent.');
-  }
-
-  // Load configuration
+if ($staff) {
   try {
     $config = loadMailConfig();
-  } catch (\Exception $e) {
-    error_log('Mail configuration error: ' . $e->getMessage());
-    sendResponse(false, null, 'Mail is not configured', 500);
-  }
-
-  // Generate reset token
-  $token = bin2hex(random_bytes(32));
-
-  // Calculate expiry time (current time + 1 hour)
-  $expiry = date('Y-m-d H:i:s', time() + 3600); // 3600 seconds = 1 hour
-  error_log("Setting token expiry to: " . $expiry);
-
-  // Update staff record with reset token
-  error_log("Updating reset token for staff: " . $staff['staff_id']);
-  $updateResult = $staffHandler->updateResetToken($staff['staff_id'], $token, $expiry);
-
-  if ($updateResult) {
-    $emailResult = sendResetEmail($email, $token, $config);
-    if ($emailResult === true) {
-      sendResponse(true, null, 'If that email is registered, a reset link has been sent.');
-    } else {
-      // If email fails, remove the token
-      $staffHandler->clearResetToken($staff['staff_id']);
-      if (is_array($emailResult)) {
-        sendResponse(false, null, 'Failed to send reset email: ' . $emailResult['message'], 500);
-      } else {
-        sendResponse(false, null, 'Failed to send reset email', 500);
+    require_once __DIR__ . '/../../../vendor/autoload.php';
+    $token = bin2hex(random_bytes(32));
+    if ($staffHandler->updateResetToken($staff['staff_id'], $token, $staff['reset_token'])) {
+      $sent = false;
+      try {
+        $sent = sendResetEmail($email, $token, $config);
+      } finally {
+        if (!$sent) {
+          $staffHandler->restoreResetToken($staff['staff_id'], $token, $staff['reset_token'], $staff['reset_token_expiry']);
+        }
       }
     }
-  } else {
-    sendResponse(false, null, 'Failed to process reset request', 500);
+  } catch (Throwable $e) {
+    error_log('Password reset delivery failed: ' . $e->getMessage());
   }
-} catch (\Exception $e) {
-  error_log("Reset Password Error: " . $e->getMessage());
-  sendResponse(false, null, 'An error occurred while processing your request', 500);
-} finally {
-  $database->closeConnection();
 }
+
+sendResponse(true, null, 'If that email is registered, a reset link has been sent.');

@@ -1,6 +1,5 @@
 <?php
-require_once __DIR__ . '/../../bootstrap.php';
-require __DIR__ . '/../../../app/handlers/authHandler.php';
+require_once __DIR__ . '/apiGuard.php';
 require_once __DIR__ . '/../../../app/handlers/Database.php';
 require_once __DIR__ . '/../../../app/handlers/customersHandler.php';
 require_once __DIR__ . '/../../../app/handlers/staffsHandler.php';
@@ -8,8 +7,8 @@ require_once __DIR__ . '/../../../app/handlers/transactionHandler.php';
 
 header('Content-Type: application/json');
 
-$auth = new AuthHandler();
-$userSession = $auth->requireAuth('admin');
+requireApiMethod('GET');
+$userSession = requireApiAuth(['admin']);
 
 // Initialize database connection
 $database = new Database();
@@ -81,11 +80,11 @@ try {
             ]);
             break;
     }
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log('Admin Dashboard API Error: ' . $e->getMessage());
     echo json_encode([
         'success' => false,
         'data' => null,
-        'message' => 'Error fetching dashboard data: ' . $e->getMessage()
+        'message' => 'Unable to load dashboard data'
     ]);
 }

@@ -68,10 +68,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if(!$id) {
-                sendResponse(false, null, 'Service ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result =  $servicePriceHandler->getServicePriceById($id);
 
@@ -119,7 +116,7 @@ try {
                 }
             }
 
-            $service_id = intval($input['service_id']);
+            $service_id = apiPositiveId($input['service_id'] ?? null);
             $service_price = floatval($input['service_price']);
 
             if($service_price <= 0) {
@@ -138,10 +135,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if(!$id) {
-                sendResponse(false, null, 'Service ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $servicePriceHandler->deleteServicePrice($id);
             if(!$result['success']) {
@@ -154,8 +148,8 @@ try {
             sendResponse(false, null, 'Invalid action specified', 400);
 
     }
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log("Service Price API Exception: " . $e->getMessage());
-    sendResponse(false, null, $e->getMessage(), 500);
+    sendResponse(false, null, 'An internal error occurred', 500);
 }
 ?>

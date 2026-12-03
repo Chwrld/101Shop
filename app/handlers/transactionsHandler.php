@@ -63,7 +63,8 @@ class transactionsHandlers {
 
         } catch (Exception $e) {
             error_log("TransactionsHandler Error: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to load transactions: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -241,7 +242,8 @@ class transactionsHandlers {
 
         } catch (Exception $e){ 
             error_log("TransactionHandler Error: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to load transaction: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -275,11 +277,13 @@ class transactionsHandlers {
                 return $this->formatResponse(true, ['transaction_id' => $transactionId], 'Transaction created successfully');
             } else {
                 error_log('Failed to create transaction: ' . $stmt->error . ' | Query: INSERT INTO ' . $this->transaction_table);
-                return $this->formatResponse(false, null, 'Failed to create transaction: ' . $stmt->error);
+                error_log(__METHOD__ . ': ' . $stmt->error);
+                return $this->formatResponse(false, null, 'An internal error occurred');
             }
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, 'Create transaction failed: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -338,7 +342,8 @@ class transactionsHandlers {
 
         } catch (Exception $e) {
             error_log("TransactionsHandler Error: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to update payment status: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -377,7 +382,8 @@ class transactionsHandlers {
 
         } catch (Exception $e) {
             error_log("TransactionsHandler Error: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to set payment due date: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -404,7 +410,8 @@ class transactionsHandlers {
            
         } catch (Exception $e) {
             error_log("TransactionsHandler Error: " . $e->getMessage());
-            return $this->formatResponse(false, null, 'Failed to load transaction: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 } 

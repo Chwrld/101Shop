@@ -172,7 +172,7 @@ class ApplianceHandler {
             } catch (Exception $e) {
                 error_log('Archive logging error: ' . $e->getMessage());
                 $archive_success = false;
-                $archive_failed_items[] = ['type' => 'appliances', 'id' => $applianceId, 'error' => $e->getMessage()];
+                $archive_failed_items[] = ['type' => 'appliances', 'id' => $applianceId];
             }
 
             if (!$archive_success) {

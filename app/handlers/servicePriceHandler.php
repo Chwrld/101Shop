@@ -30,7 +30,8 @@ class servicePriceHandler {
             return $this->formatResponse(true, $prices);
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -47,7 +48,8 @@ class servicePriceHandler {
             return $this->formatResponse(true, $services);
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -112,7 +114,8 @@ class servicePriceHandler {
                 'itemsPerPage' => $itemsPerPage
             ]);
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -133,7 +136,8 @@ class servicePriceHandler {
             return $this->formatResponse(true, $service);
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -170,7 +174,8 @@ class servicePriceHandler {
             }
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -198,7 +203,8 @@ class servicePriceHandler {
             }
 
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -226,12 +232,13 @@ class servicePriceHandler {
             } catch (Exception $e) {
                 error_log('Archive logging error: ' . $e->getMessage());
                 $archive_success = false;
-                $archive_failed_items[] = ['type' => 'service_prices', 'id' => $service_id, 'error' => $e->getMessage()];
+                $archive_failed_items[] = ['type' => 'service_prices', 'id' => $service_id];
             }
 
             if (!$archive_success) {
                 $this->conn->rollback();
-                return $this->formatResponse(false, null, 'Service price deletion aborted: failed to archive. Failed to archive: ' . json_encode($archive_failed_items));
+                error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                return $this->formatResponse(false, null, 'Unable to archive the record');
             }
 
             // Delete the service price after successful archiving
@@ -260,7 +267,8 @@ class servicePriceHandler {
             if ($this->conn->in_transaction) {
                 $this->conn->rollback();
             }
-            return $this->formatResponse(false, null, 'Failed to archive service price: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 

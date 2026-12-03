@@ -11,6 +11,7 @@ $userSession = $auth->requireAuth('admin');
 <head>
     <meta charser="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Work Servivce</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -208,6 +209,7 @@ $userSession = $auth->requireAuth('admin');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
 
@@ -254,7 +256,7 @@ $userSession = $auth->requireAuth('admin');
 
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-dismissible fade show">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;
@@ -335,13 +337,13 @@ $userSession = $auth->requireAuth('admin');
                     return `
                     <tr>
                         <td>${service.service_id}</td>
-                        <td>${service.service_name.charAt(0).toUpperCase() + service.service_name.slice(1)}</td>
+                        <td>${escHtml(service.service_name.charAt(0).toUpperCase() + service.service_name.slice(1))}</td>
                         
                         <td class="actions-col">
                             <span class='d-inline-flex'>
                                 <a href='#' class='edit-work-service mr-2'
                                     data-id='${service.service_id}'
-                                    data-name='${service.service_name}'
+                                    data-name='${escHtml(service.service_name)}'
                                     data-price='${service.service_price}'
                                     data-toggle='modal' data-target='#editWorkServiceModal'>
                                 <i class="material-icons" title="Edit">&#xE254;</i>

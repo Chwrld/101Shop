@@ -10,6 +10,7 @@ $userSession = $auth->requireAuth('admin');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Admin - Service Report</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -240,7 +241,7 @@ $userSession = $auth->requireAuth('admin');
 
             $suggestions.empty();
             matches.forEach(s => {
-                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${s.text}</button>`);
+                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(s.text)}</button>`);
                 $item.data('id', s.id);
                 $item.data('text', s.text);
                 $item.on('click', function() {
@@ -346,7 +347,7 @@ $userSession = $auth->requireAuth('admin');
 
                         $suggestions.empty();
                         matches.forEach(m => {
-                            const $item = $(`<button type="button" class="list-group-item list-group-item-action">${m.text}</button>`);
+                            const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(m.text)}</button>`);
                             $item.data('id', m.id);
                             $item.data('text', m.text);
                             $item.on('click', function() {
@@ -1420,6 +1421,7 @@ $userSession = $auth->requireAuth('admin');
     </div>
 
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
     <!-- Select2 for searchable selects -->
@@ -1826,7 +1828,7 @@ $userSession = $auth->requireAuth('admin');
                                 hour: '2-digit',
                                 minute: '2-digit'
                             }),
-                            author: '<?php echo isset($userSession["name"]) ? htmlspecialchars($userSession["name"]) : "User"; ?>'
+                            author: <?= json_encode($userSession["name"] ?? "User", JSON_HEX_TAG) ?>
                         };
 
                         // Initialize storage if needed
@@ -1886,10 +1888,10 @@ $userSession = $auth->requireAuth('admin');
                 html += `
                     <div class="comment-item" style="margin-bottom: 8px;">
                         <div class="comment-header">
-                            <span class="comment-author" style="font-size: 11px;">${comment.author}</span>
-                            <span class="comment-time" style="font-size: 10px;">${comment.timestamp}</span>
+                            <span class="comment-author" style="font-size: 11px;">${escHtml(comment.author)}</span>
+                            <span class="comment-time" style="font-size: 10px;">${escHtml(comment.timestamp)}</span>
                         </div>
-                        <div class="comment-text" style="font-size: 11px; margin-top: 4px;">${comment.text}</div>
+                        <div class="comment-text" style="font-size: 11px; margin-top: 4px;">${escHtml(comment.text)}</div>
                     </div>
                 `;
             });
@@ -2147,7 +2149,7 @@ $userSession = $auth->requireAuth('admin');
                     const fullMessage = `${errorMsg}\n\nClick "View Existing" to view the existing record instead of creating a duplicate.`;
                     
                     // Show a warning alert with action buttons
-                    showAlert('warning', `<strong>Duplicate Record Detected</strong><br>${errorMsg}`);
+                    showAlert('warning', 'Duplicate record detected. ' + errorMsg);
                     
                     // Log for debugging
                     console.warn('Duplicate service report detected:', {
@@ -2706,7 +2708,7 @@ $userSession = $auth->requireAuth('admin');
                                 if ($dlist.length) {
                                     $dlist.empty();
                                     staffArray.forEach(st => {
-                                        $dlist.append(`<option value="${st.text}"></option>`);
+                                        $dlist.append(`<option value="${escHtml(st.text)}"></option>`);
                                     });
                                 }
 
@@ -2806,13 +2808,15 @@ $userSession = $auth->requireAuth('admin');
                 $('.service-type-checkbox').prop('checked', false);
                 if (serviceTypes && serviceTypes.length > 0) {
                     for (const st of serviceTypes) {
-                        const $checkbox = $(`#service-type-checkboxes input[type=checkbox][value="${st}"]`);
+                        const $checkbox = $('#service-type-checkboxes input[type=checkbox]').filter(function () {
+                            return this.value === st;
+                        });
                         if ($checkbox.length) {
                             $checkbox.prop('checked', true);
                         } else {
                             // If a service type from the report does not exist in current list (custom or removed), add it
                             const labelText = st.charAt(0).toUpperCase() + st.slice(1);
-                            const $newCheckbox = $(`<div class="form-check"><input class="form-check-input service-type-checkbox" type="checkbox" value="${st}" data-price="0"><label class="form-check-label">${labelText}</label></div>`);
+                            const $newCheckbox = $(`<div class="form-check"><input class="form-check-input service-type-checkbox" type="checkbox" value="${escHtml(st)}" data-price="0"><label class="form-check-label">${escHtml(labelText)}</label></div>`);
                             $('#service-type-checkboxes').append($newCheckbox);
                             $newCheckbox.find('input').prop('checked', true);
                         }
@@ -2880,12 +2884,14 @@ $userSession = $auth->requireAuth('admin');
                         }
 
                         const $select = $row.find('.part-select');
-                        let $option = $select.find(`option:contains("${part.part_name}")`);
+                        let $option = $select.find('option').filter(function () {
+                            return this.text.includes(part.part_name);
+                        });
 
                         if ($option.length === 0) {
                             $select.append(`
-                                <option value="custom" selected data-price="${part.unit_price}">
-                                    ${part.part_name} - ₱${part.unit_price}
+                                <option value="custom" selected data-price="${escHtml(part.unit_price)}">
+                                    ${escHtml(part.part_name)} - ₱${escHtml(part.unit_price)}
                                 </option>`);
                             $option = $select.find('option:last');
                         }
@@ -3099,7 +3105,7 @@ $userSession = $auth->requireAuth('admin');
 
             $suggestions.empty();
             matches.forEach(c => {
-                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${c.name}</button>`);
+                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(c.name)}</button>`);
                 $item.data('id', c.id);
                 $item.on('click', function() {
                     setCustomerFromSuggestion(c.id, c.name);
@@ -3214,7 +3220,7 @@ $userSession = $auth->requireAuth('admin');
                         statusBadge = '<span class="badge badge-secondary">Release Out</span>';
                         break;
                     default:
-                        statusBadge = `<span class="badge badge-light">${statusText || 'N/A'}</span>`;
+                        statusBadge = `<span class="badge badge-light">${escHtml(statusText || 'N/A')}</span>`;
                 }
 
                 const totalAmount = parseFloat(report.total_amount || 0);
@@ -3222,9 +3228,9 @@ $userSession = $auth->requireAuth('admin');
                 $tbody.append(`
                     <tr>
                         <td>${report.report_id}</td>
-                        <td>${report.customer_name}</td>
-                        <td>${report.appliance_name}</td>
-                        <td>${serviceTypes}</td>
+                        <td>${escHtml(report.customer_name)}</td>
+                        <td>${escHtml(report.appliance_name)}</td>
+                        <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
                         <td>${dateReleasedOut}</td>
                         <td>${statusBadge}</td>
@@ -3537,8 +3543,8 @@ $userSession = $auth->requireAuth('admin');
                 const id = `service-type-${name.replace(/\s+/g, '-')}`;
                 const checkboxHtml = `
                     <div class="form-check mr-3 mb-1">
-                        <input class="form-check-input service-type-checkbox" type="checkbox" id="${id}" value="${name}" data-price="${price}">
-                        <label class="form-check-label" for="${id}">${label}</label>
+                        <input class="form-check-input service-type-checkbox" type="checkbox" id="${escHtml(id)}" value="${escHtml(name)}" data-price="${escHtml(price)}">
+                        <label class="form-check-label" for="${escHtml(id)}">${escHtml(label)}</label>
                     </div>`;
                 $container.append(checkboxHtml);
             });
@@ -3608,7 +3614,7 @@ $userSession = $auth->requireAuth('admin');
             $('.alert-notification').remove();
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-disimissible fade show">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;
@@ -3966,4 +3972,4 @@ $userSession = $auth->requireAuth('admin');
     </script>
 </body>
 
-</html> 
+</html>

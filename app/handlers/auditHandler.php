@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../security/request.php';
 class AuditHandler {
     private $conn;
     private $table_name = "audit_log";
@@ -17,8 +18,8 @@ class AuditHandler {
         $ip_address = $_SERVER['REMOTE_ADDR'] ?? null;
         $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? null;
         
-        $old_json = $old_values ? json_encode($old_values) : null;
-        $new_json = $new_values ? json_encode($new_values) : null;
+        $old_json = $old_values ? json_encode(security_redact_credentials($old_values)) : null;
+        $new_json = $new_values ? json_encode(security_redact_credentials($new_values)) : null;
         
         $stmt->bind_param("isssissss", 
             $user_id, $username, $action, $table_name, $record_id, 
@@ -90,8 +91,8 @@ class AuditHandler {
                 'action' => $row['action'],
                 'table_name' => $row['table_name'],
                 'record_id' => $row['record_id'],
-                'old_values' => $row['old_values'] ? json_decode($row['old_values'], true) : null,
-                'new_values' => $row['new_values'] ? json_decode($row['new_values'], true) : null,
+                'old_values' => $row['old_values'] ? security_redact_credentials(json_decode($row['old_values'], true)) : null,
+                'new_values' => $row['new_values'] ? security_redact_credentials(json_decode($row['new_values'], true)) : null,
                 'ip_address' => $row['ip_address'],
                 'user_agent' => $row['user_agent'],
                 'created_at' => $row['created_at']

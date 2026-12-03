@@ -1,71 +1,24 @@
 <?php
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../app/handlers/Database.php';
-
-// Set timezone to match MySQL server
-date_default_timezone_set('Asia/Manila');
-
-// Enable error logging
-error_reporting(E_ALL);
-ini_set('display_errors', 0);
-ini_set('log_errors', 1);
-header('Referrer-Policy: no-referrer');
-header('X-Content-Type-Options: nosniff');
-
-// Verify token
+require_once __DIR__ . '/../app/handlers/staffsHandler.php';
+rate_limit_reset_token(false);
 $token = $_GET['token'] ?? '';
 $valid = false;
-$message = '';
+$resetError = $_SESSION['reset_error'] ?? '';
+unset($_SESSION['reset_error']);
+$message = 'Invalid reset token';
 
-if (!empty($token)) {
-  try {
-    $db = new Database();
-    $conn = $db->getConnection();
-
-    $query = "SELECT staff_id, email, reset_token, reset_token_expiry FROM staffs WHERE reset_token = ? AND UNIX_TIMESTAMP(reset_token_expiry) > UNIX_TIMESTAMP()";
-    error_log("Query: " . $query);
-
-    $stmt = $conn->prepare($query);
-    if (!$stmt) {
-      throw new Exception("Prepare failed: " . $conn->error);
+if (is_string($token) && ctype_xdigit($token)) {
+    try {
+        $staff = new StaffsHandler((new Database())->getConnection());
+        $result = $staff->resetTokenStatus($token);
+        $valid = $result && $result['valid'];
+        $message = $result ? 'Reset token has expired' : 'Invalid reset token';
+    } catch (Throwable $e) {
+        error_log('Reset token lookup failed: ' . $e->getMessage());
+        rate_limit_error(503, 'Service temporarily unavailable. Please try again later.', false);
     }
-
-    $stmt->bind_param("s", $token);
-
-    if (!$stmt->execute()) {
-      throw new Exception("Execute failed: " . $stmt->error);
-    }
-
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-      $valid = true;
-      $staff = $result->fetch_assoc();
-      error_log("Found valid token for staff: " . $staff['email']);
-      error_log("Token expiry: " . $staff['reset_token_expiry']);
-    } else {
-      // Check if token exists but is expired
-      $stmt->close();
-      $stmt = $conn->prepare("SELECT reset_token_expiry FROM staffs WHERE reset_token = ?");
-      $stmt->bind_param("s", $token);
-      $stmt->execute();
-      $expiry_result = $stmt->get_result();
-
-      if ($expiry_result->num_rows > 0) {
-        $expiry_data = $expiry_result->fetch_assoc();
-        error_log("Token found but expired. Expiry was: " . $expiry_data['reset_token_expiry']);
-        $message = 'Reset token has expired';
-      } else {
-        error_log("No matching token found in database");
-        $message = 'Invalid reset token';
-      }
-    }
-    $stmt->close();
-    $conn->close();
-  } catch (Exception $e) {
-    error_log("Error: " . $e->getMessage());
-    $message = "An error occurred while validating your reset token";
-    $valid = false;
-  }
 }
 ?>
 <!DOCTYPE html>
@@ -74,6 +27,7 @@ if (!empty($token)) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <?= csrf_meta() ?>
   <title>Reset Password - Repair Service</title>
   <link rel="shortcut Icon" href="img/Repair.png" type="image/x-icon">
   <link rel="stylesheet" href="css/bootstrap.min.css">
@@ -90,21 +44,25 @@ if (!empty($token)) {
               <img src="img/Repair.png" alt="Repair Service Logo" width="60" class="mb-2">
               <h3 class="mb-1" style="font-family: 'Poppins', sans-serif; font-weight: 600;">Reset Password</h3>
               <?php if (!$valid): ?>
-                <div class="alert alert-danger"><?php echo $message ?: 'Invalid reset link'; ?></div>
+                <div class="alert alert-danger"><?php echo e($message ?: 'Invalid reset link'); ?></div>
               <?php else: ?>
                 <div class="text-muted">Enter your new password</div>
               <?php endif; ?>
             </div>
             <?php if ($valid): ?>
-              <form id="resetPasswordForm" method="POST">
-                <input type="hidden" name="token" value="<?php echo htmlspecialchars($token); ?>">
+              <?php if ($resetError !== ''): ?>
+                <div class="alert alert-danger"><?= e($resetError) ?></div>
+              <?php endif; ?>
+              <form id="resetPasswordForm" method="POST" action="authentication/auth.php?token=<?= e(rawurlencode($token)) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="token" value="<?php echo e($token); ?>">
                 <div class="form-group">
                   <label for="password">New Password</label>
                   <input type="password" class="form-control" id="password" name="password" required minlength="8">
                 </div>
                 <div class="form-group mt-3">
                   <label for="confirmPassword">Confirm Password</label>
-                  <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required minlength="8">
+                  <input type="password" class="form-control" id="confirmPassword" name="confirm_password" required minlength="8">
                 </div>
                 <div id="passwordError" class="text-danger mt-2" style="display: none;"></div>
                 <button type="submit" class="btn btn-block mt-4" style="background: rgb(53, 59, 72); color: #fff;">Reset Password</button>
@@ -120,6 +78,7 @@ if (!empty($token)) {
   </div>
   <script src="js/jquery-3.3.1.min.js"></script>
   <script src="js/bootstrap.min.js"></script>
+  <script src="js/security.js"></script>
   <?php if ($valid): ?>
     <script>
       document.getElementById('resetPasswordForm').addEventListener('submit', function(e) {
@@ -146,7 +105,6 @@ if (!empty($token)) {
           token: document.querySelector('input[name="token"]').value,
           password: password
         };
-        console.log('Sending request:', requestData);
 
         const form = this; // Get reference to the form
 
@@ -165,7 +123,6 @@ if (!empty($token)) {
             body: JSON.stringify(requestData)
           })
           .then(response => {
-            console.log('Response status:', response.status);
             return response.json().then(data => {
               if (!response.ok) {
                 throw new Error(data.message || `HTTP error! status: ${response.status}`);
@@ -174,7 +131,6 @@ if (!empty($token)) {
             });
           })
           .then(data => {
-            console.log('Success:', data);
             if (data.success) {
               // Show success message
               errorDiv.className = 'alert alert-success';

@@ -48,16 +48,14 @@ try {
                      sendResponse(false, null, 'Failed to retrieve customers', 500);
                 }
                 sendResponse(true, $result, 'Customers loaded');
-            } catch (Exception $e) {
-                sendResponse(false, null, $e->getMessage(), 400);
+            } catch (Throwable $e) {
+                error_log('API error: ' . $e->getMessage());
+                sendResponse(false, null, 'An internal error occurred', 500);
             }     
             break;
 
         case 'getCustomerById': 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Customer ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
             
             $result = $customerHandler->getCustomerById($id);
 
@@ -68,6 +66,9 @@ try {
             break;
 
         case 'addCustomer': 
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = ['first_name', 'last_name', 'address', 'phone_no'];
             foreach ($required as $field) {
                 if (empty($input[$field])) {
@@ -89,6 +90,9 @@ try {
             break;
 
         case 'updateCustomer':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = ['customer_id', 'first_name', 'last_name', 'address', 'phone_no'];
             foreach ($required as $field) {
                 if (empty($input[$field])) {
@@ -97,7 +101,7 @@ try {
             }
 
             $result = $customerHandler->updateCustomer(
-                $input['customer_id'],
+                apiPositiveId($input['customer_id'] ?? null),
                 $input['first_name'],
                 $input['last_name'],
                 $input['address'],
@@ -115,10 +119,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Customer ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $customerHandler->deleteCustomer($id);
             if (is_array($result) && isset($result['success'])) {
@@ -143,16 +144,14 @@ try {
                 }
                 sendResponse(true, $result, count($result) . ' Appliances found');
             } catch(Exception $e) {
-                sendResponse(false, null, $e->getMessage(), 400);
+                error_log('API error: ' . $e->getMessage());
+                sendResponse(false, null, 'An internal error occurred', 500);
             }
             break;
 
 
         case 'getAppliancesByCustomerId':
-            $customerId = $_GET['customerId'] ?? null;
-            if (!$customerId) {
-                sendResponse(false, null, 'Customer ID is required', 400);
-            } 
+            $customerId = apiPositiveId($_GET['customerId'] ?? null);
             
             $result = $applianceHandler->getAppliancesByCustomerId($customerId);
             if ($result === false) {
@@ -163,6 +162,9 @@ try {
             break;
 
         case 'addAppliance':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'customer_id', 'brand', 'product', 'category', 'status'
             ];
@@ -179,7 +181,7 @@ try {
             }
 
             $result = $applianceHandler->addAppliance(
-                $input['customer_id'],
+                apiPositiveId($input['customer_id'] ?? null),
                 $input['brand'],
                 $input['product'],
                 $input['model_no'],
@@ -197,6 +199,9 @@ try {
             break;
         
         case 'updateAppliance': 
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'appliance_id', 'brand', 'product', 'category', 'status'
             ];
@@ -213,7 +218,7 @@ try {
             }
 
             $result = $applianceHandler->updateAppliance(
-                $input['appliance_id'],
+                apiPositiveId($input['appliance_id'] ?? null),
                 $input['brand'],
                 $input['product'],
                 $input['model_no'],
@@ -235,10 +240,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Appliance ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
             $result = $applianceHandler->deleteAppliance($id);
 
             if ($result === false) {
@@ -251,5 +253,6 @@ try {
             sendResponse(false, null, 'Endpoint not found', 404);
     }
 }  catch (Exception $e) {
-     sendResponse(false, null, $e->getMessage(), 400);
+     error_log('API error: ' . $e->getMessage());
+     sendResponse(false, null, 'An internal error occurred', 500);
 }

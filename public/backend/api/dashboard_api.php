@@ -1,14 +1,13 @@
 <?php
-require_once __DIR__ . '/../../bootstrap.php';
-require __DIR__ . '/../../../app/handlers/authHandler.php';
+require_once __DIR__ . '/apiGuard.php';
 require_once __DIR__ . '/../../../app/handlers/Database.php';
 require_once __DIR__ . '/../../../app/handlers/serviceHandler.php';
 require_once __DIR__ . '/../../../app/handlers/transactionHandler.php';
 
 header('Content-Type: application/json');
 
-$auth = new AuthHandler();
-$userSession = $auth->requireAuth('both');
+requireApiMethod('GET');
+$userSession = requireApiAuth();
 
 // Initialize database connection
 $database = new Database();
@@ -94,7 +93,7 @@ switch ($action) {
             $stmt2->execute();
             $res2 = $stmt2->get_result()->fetch_assoc();
             $pendingUnassigned = intval($res2['unassigned_pending'] ?? 0);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log('Error fetching global pending counts: ' . $e->getMessage());
             $pendingGlobal = 0;
             $pendingUnassigned = 0;
@@ -181,7 +180,7 @@ switch ($action) {
                 'amounts' => $amounts,
                 'counts' => $counts
             ]);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log('Error fetching trend data: ' . $e->getMessage());
             echo json_encode([
                 'success' => false,

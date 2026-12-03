@@ -18,23 +18,13 @@ function sendResponse($success, $data = null, $message = '', $httpCode = 200)
     exit;
 }
 
-requireApiAuth(['admin', 'staff']);
+$action = $_GET['action'] ?? '';
+requireApiAuth($action === 'getStaffsByRole' ? ['admin', 'staff'] : ['admin']);
 $database = new Database();
 $db = $database->getConnection();
-
 $staffHandler = new StaffsHandler($db);
-
 $method = $_SERVER['REQUEST_METHOD'];
-
 $input = json_decode(file_get_contents('php://input'), true);
-$action = $_GET['action'] ?? '';
-
-// Read actions are available to staff; account mutations stay admin-only.
-$adminOnlyActions = ['addStaff', 'updateStaff', 'deleteStaff'];
-if (in_array($action, $adminOnlyActions, true)
-    && ($_SESSION['user']['user_type'] ?? '') !== 'admin') {
-    sendResponse(false, null, 'Forbidden', 403);
-}
 
 try {
     switch ($action) {
@@ -61,16 +51,14 @@ try {
                     $count = isset($result['staffs']) && is_array($result['staffs']) ? count($result['staffs']) : 0;
                     sendResponse(true, $result, $count . ' staffs found');
                 }
-            } catch (Exception $e) {
-                sendResponse(false, null, $e->getMessage(), 400);
+            } catch (Throwable $e) {
+                error_log('API error: ' . $e->getMessage());
+                sendResponse(false, null, 'An internal error occurred', 500);
             }
             break;
 
         case 'getStaffsById':
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Staff ID is required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $staffHandler->getStaffsById($id);
             if (!$result) {
@@ -91,6 +79,9 @@ try {
             break;
 
         case 'addStaff':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'fullname',
                 'username',
@@ -131,6 +122,9 @@ try {
             break;
 
         case 'updateStaff':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             $required = [
                 'staff_id',
                 'fullname',
@@ -150,7 +144,7 @@ try {
             if (!empty($input['currentPassword']) && !empty($input['password'])) {
                 //verify current password
                 $verify = $staffHandler->verifyCurrentPassword(
-                    $input['staff_id'],
+                    apiPositiveId($input['staff_id'] ?? null),
                     $input['currentPassword']
                 );
 
@@ -166,7 +160,7 @@ try {
             }
 
             $result = $staffHandler->updateStaffs(
-                $input['staff_id'],
+                apiPositiveId($input['staff_id'] ?? null),
                 $input['fullname'],
                 $input['username'],
                 $input['email'],
@@ -197,10 +191,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $id = $_GET['id'] ?? null;
-            if (!$id) {
-                sendResponse(false, null, 'Staff ID required', 400);
-            }
+            $id = apiPositiveId($_GET['id'] ?? null);
 
             $result = $staffHandler->deleteStaffs($id);
             if (is_array($result) && isset($result['success'])) {
@@ -217,13 +208,16 @@ try {
             break;
 
         case 'verifyCurrentPassword':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             if (empty($input['staff_id']) || empty($input['currentPassword'])) {
                 sendResponse(false, null, 'Staff ID and current password are required', 400);
             }
 
             try {
                 $result = $staffHandler->verifyCurrentPassword(
-                    $input['staff_id'],
+                    apiPositiveId($input['staff_id'] ?? null),
                     $input['currentPassword']
                 );
 
@@ -232,8 +226,9 @@ try {
                 } else {
                     sendResponse(false, null, $result['message'], 401);
                 }
-            } catch (Exception $e) {
-                sendResponse(false, null, $e->getMessage(), 400);
+            } catch (Throwable $e) {
+                error_log('API error: ' . $e->getMessage());
+                sendResponse(false, null, 'An internal error occurred', 500);
             }
 
             break;
@@ -245,8 +240,8 @@ try {
                 sendResponse(false, null, 'Username required', 400);
             }
 
-            $query = "SELECT StaffID FROM staff WHERE Username = ?";
-            $stmt = $this->conn->prepare($query);
+            $query = "SELECT staff_id FROM staffs WHERE username = ?";
+            $stmt = $db->prepare($query);
             $stmt->bind_param('s', $username);
             $stmt->execute();
 
@@ -257,13 +252,16 @@ try {
             break;
 
         case 'addStaffComment':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             if (empty($input['staff_id']) || empty($input['comment_text'])) {
                 sendResponse(false, null, 'Staff ID and comment text are required', 400);
             }
 
-            $staffId = intval($input['staff_id']);
+            $staffId = apiPositiveId($input['staff_id'] ?? null);
             $commentText = trim($input['comment_text']);
-            $createdBy = intval($input['created_by'] ?? 1);
+            $createdBy = (int) $_SESSION['user_id'];
 
             if (empty($commentText)) {
                 sendResponse(false, null, 'Comment cannot be empty', 400);
@@ -286,7 +284,7 @@ try {
                 sendResponse(false, null, 'Staff ID required', 400);
             }
 
-            $staffId = intval($_GET['staff_id']);
+            $staffId = apiPositiveId($_GET['staff_id'] ?? null);
 
             $query = "SELECT sc.id, sc.comment_text, sc.created_at, 
                              s.full_name as author
@@ -321,7 +319,7 @@ try {
                 sendResponse(false, null, 'Comment ID required', 400);
             }
 
-            $commentId = intval($_GET['id']);
+            $commentId = apiPositiveId($_GET['id'] ?? null);
 
             $query = "DELETE FROM staff_comments WHERE id = ?";
             $stmt = $db->prepare($query);
@@ -334,7 +332,8 @@ try {
             }
             break;
     }
-} catch (Exception $e) {
-    sendResponse(false, null, $e->getMessage(), 400);
+} catch (Throwable $e) {
+    error_log('API error: ' . $e->getMessage());
+    sendResponse(false, null, 'An internal error occurred', 500);
 }
 ?>

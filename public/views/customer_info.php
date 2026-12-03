@@ -10,6 +10,7 @@ $userSession = $auth->requireAuth('admin');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Customers</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -549,6 +550,7 @@ $userSession = $auth->requireAuth('admin');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
 
@@ -574,7 +576,7 @@ $userSession = $auth->requireAuth('admin');
             // Create alert HTML based on type (success, error, etc.)
             const alertHtml = `
                     <div class="alert-notification alert alert-${type} alert-dismissible fade show">
-                        ${message}
+                        ${escHtml(message)}
                         <button type="button" class="close" data-dismiss="alert">&times;</button>
                     </div>
                 `;
@@ -788,7 +790,7 @@ $userSession = $auth->requireAuth('admin');
                         } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
-                            $('#customersTableBody').html('<tr><td colspan="5">Error: ' + errorMsg + '</td></tr>');
+                            $('#customersTableBody').html('<tr><td colspan="5">Error: ' + escHtml(errorMsg) + '</td></tr>');
                         }
                     },
                     error: function(xhr, status, error) {
@@ -913,9 +915,9 @@ $userSession = $auth->requireAuth('admin');
                     const html = customers.map(customer => {
                         return `<tr>
                                     <td>${customer.customer_id || ''}</td>
-                                    <td>${customer.FullName || (customer.first_name + ' ' + customer.last_name) || ''}</td>
-                                    <td>${customer.address || ''}</td>
-                                    <td>${customer.phone_no || ''}</td>
+                                    <td>${escHtml(customer.FullName || (customer.first_name + ' ' + customer.last_name) || '')}</td>
+                                    <td>${escHtml(customer.address || '')}</td>
+                                    <td>${escHtml(customer.phone_no || '')}</td>
                                     <td>
                                         <span class='d-inline-flex'>
                                             <a href='#' class='view-appliances mr-2' data-id='${customer.customer_id}' data-toggle='modal' data-target='#viewAppliancesModal' title='ViewAppliances'>
@@ -949,24 +951,24 @@ $userSession = $auth->requireAuth('admin');
 
                 const rows = appliances.map(appliance => `
                                                                 <tr data-appliance-id="${appliance.appliance_id}">
-                                                                    <td>${appliance.brand || '-'}</td>
-                                                                    <td>${appliance.product || '-'}</td>
-                                                                    <td>${appliance.model_no || '-'}</td>
-                                                                    <td>${appliance.serial_no || '-'}</td>
-                                                                    <td>${appliance.category || '-'}</td>
-                                                                    <td>${appliance.date_in || '-'}</td>
-                                                                    <td>${appliance.warranty_end || '-'}</td>
+                                                                    <td>${escHtml(appliance.brand || '-')}</td>
+                                                                    <td>${escHtml(appliance.product || '-')}</td>
+                                                                    <td>${escHtml(appliance.model_no || '-')}</td>
+                                                                    <td>${escHtml(appliance.serial_no || '-')}</td>
+                                                                    <td>${escHtml(appliance.category || '-')}</td>
+                                                                    <td>${escHtml(appliance.date_in || '-')}</td>
+                                                                    <td>${escHtml(appliance.warranty_end || '-')}</td>
                                                                     <td>
                                                                         <button class="btn btn-primary btn-sm edit-appliance-btn d-flex align-items-center justify-content-center" 
                                                                             data-id="${appliance.appliance_id}"
-                                                                            data-brand="${appliance.brand}"
-                                                                            data-product="${appliance.product}"
-                                                                            data-model_no="${appliance.model_no}"
-                                                                            data-serial_no="${appliance.serial_no}"
-                                                                            data-date_in="${appliance.date_in}"
-                                                                            data-warranty_end="${appliance.warranty_end}"
-                                                                            data-category="${appliance.category}"
-                                                                            data-status="${appliance.status || 'Active'}"
+                                                                            data-brand="${escHtml(appliance.brand)}"
+                                                                            data-product="${escHtml(appliance.product)}"
+                                                                            data-model_no="${escHtml(appliance.model_no)}"
+                                                                            data-serial_no="${escHtml(appliance.serial_no)}"
+                                                                            data-date_in="${escHtml(appliance.date_in)}"
+                                                                            data-warranty_end="${escHtml(appliance.warranty_end)}"
+                                                                            data-category="${escHtml(appliance.category)}"
+                                                                            data-status="${escHtml(appliance.status || 'Active')}"
                                                                             title="Edit"
                                                                             style="width:32px; height:32px; padding:0; margin-right:4px;">
                                                                             <span class="material-icons" style="font-size: 1.2em;">edit</span>

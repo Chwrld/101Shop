@@ -36,9 +36,14 @@ if (!is_dir($root)) {
 $changedFiles = 0;
 $changedPaths = 0;
 
-$iterator = new RecursiveIteratorIterator(
-    new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
+$publicFiles = new RecursiveCallbackFilterIterator(
+    new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+    static function (SplFileInfo $file) use ($root): bool {
+        return !($file->isDir() && $file->getPath() === $root
+            && in_array($file->getFilename(), ['app', 'vendor', 'storage'], true));
+    }
 );
+$iterator = new RecursiveIteratorIterator($publicFiles);
 
 foreach ($iterator as $file) {
     if (!$file->isFile() || $file->getExtension() !== 'php') {

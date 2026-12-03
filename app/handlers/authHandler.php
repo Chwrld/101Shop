@@ -5,62 +5,44 @@ class AuthHandler {
 
     public function __construct() {
         $config = include(__DIR__ . '/../config/database.php');
+        $port = (int) ($config['port'] ?? 3306);
         $this->pdo = new PDO(
-            "mysql:host={$config['host']};dbname={$config['dbname']}",
+            "mysql:host={$config['host']};port={$port};dbname={$config['dbname']};charset=utf8mb4",
             $config['username'],
             $config['password']
         );
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
     }
 
     public function login($username, $password) {
+        $this->pdo->beginTransaction();
         try {
+            // Serialize password verification and session creation with password reset.
             $stmt = $this->pdo->prepare("
-                SELECT * FROM staffs WHERE username = ? AND status = 'active'
+                SELECT staff_id, username, full_name, role, password
+                FROM staffs WHERE username = ? AND status = 'active' FOR UPDATE
             ");
             $stmt->execute([$username]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($user && password_verify($password, $user['password'])) {
-                session_regenerate_id(true);
-                error_log("Password verified for staff: " . $user['staff_id']);
                 $userType = $this->mapRoleToUserType($user['role']);
-                error_log("Role mapping: {$user['role']} => {$userType}");
-
-                //generare session token
                 $sessionToken = bin2hex(random_bytes(32));
-
-                //store session in dv
                 $stmt = $this->pdo->prepare("
                     INSERT INTO user_sessions (staff_id, session_token, expires_at, ip_address, user_agent)
                     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 8 HOUR), ?, ?)
                 ");
-
-                $insertResult = $stmt->execute([
+                $stmt->execute([
                     $user['staff_id'],
                     $sessionToken,
-                    $_SERVER['REMOTE_ADDR'],
-                    $_SERVER['HTTP_USER_AGENT']
+                    security_client_ip(),
+                    $_SERVER['HTTP_USER_AGENT'] ?? ''
                 ]);
-
-                error_log("Session insert result: " . ($insertResult ? 'SUCCESS' : 'FAILED'));
-                error_log("StaffID: " . $user['staff_id']);
-
-                // check if session was actually inserted
-                $checkStmt = $this->pdo->prepare("SELECT * FROM user_sessions WHERE session_token = ?");
-                $checkStmt->execute([$sessionToken]);
-                $insertedSession = $checkStmt->fetch(PDO::FETCH_ASSOC);
-                error_log("Session verification: " . ($insertedSession ? 'FOUND' : 'NOT FOUND'));
-                
-                if ($insertedSession) {
-                    error_log("Session ID: " . $insertedSession['session_id']);
-                    error_log("Session Expires: " . $insertedSession['expires_at']);
-                    error_log("Session IsActive: " . $insertedSession['is_active']);
-                }
-
-                // update last login 
                 $stmt = $this->pdo->prepare("UPDATE staffs SET last_login = NOW() WHERE staff_id = ?");
                 $stmt->execute([$user['staff_id']]);
+                session_regenerate_id(true);
+                $this->pdo->commit();
 
                 // set session variables 
                 $_SESSION['user'] = [
@@ -88,13 +70,15 @@ class AuthHandler {
                 ];
             }
 
+            $this->pdo->rollBack();
             return ['success' => false, 'message' => 'Invalid username or password'];
-           
-        } catch (PDOException $e) {
-            error_log("Auth Error: " . $e->getMessage());
-            return ['success' => false, 'message' => 'Database error'];
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
         }
-    } 
+    }
 
     public function validateSession() {
         error_log('=== VALIDATE SESSION DEBUG ===');

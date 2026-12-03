@@ -11,6 +11,7 @@ $userSession = $auth->requireAuth('admin');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Transactions</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -839,6 +840,7 @@ $userSession = $auth->requireAuth('admin');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
     <script type="text/javascript">
@@ -980,7 +982,7 @@ $userSession = $auth->requireAuth('admin');
 
                         if (!response.success) {
                             console.error('API returned failure:', response.message);
-                            $staffSelect.append('<option value="">Error: ' + response.message + '</option>');
+                            $staffSelect.append('<option value="">Error: ' + escHtml(response.message) + '</option>');
                             return;
                         }
 
@@ -1239,13 +1241,13 @@ $userSession = $auth->requireAuth('admin');
                         if (cells.length > 0) {
                             const printRow = `
                                 <tr>
-                                    <td>${$(cells[0]).text()}</td>
-                                    <td>${$(cells[1]).text()}</td>
-                                    <td>${$(cells[2]).text()}</td>
-                                    <td>${$(cells[3]).text()}</td>
-                                    <td>${$(cells[4]).text()}</td>
-                                    <td>${$(cells[5]).text()}</td>
-                                    <td>${$(cells[6]).text()}</td>
+                                    <td>${escHtml($(cells[0]).text())}</td>
+                                    <td>${escHtml($(cells[1]).text())}</td>
+                                    <td>${escHtml($(cells[2]).text())}</td>
+                                    <td>${escHtml($(cells[3]).text())}</td>
+                                    <td>${escHtml($(cells[4]).text())}</td>
+                                    <td>${escHtml($(cells[5]).text())}</td>
+                                    <td>${escHtml($(cells[6]).text())}</td>
                                 </tr>
                             `;
                             $printBody.append(printRow);
@@ -1314,13 +1316,13 @@ $userSession = $auth->requireAuth('admin');
                         return `
                             <tr>
                                 <td>${transaction.id}</td>
-                        <td>${transaction.customer_name}</td>
-                        <td>${transaction.appliance_name}</td>
+                        <td>${escHtml(transaction.customer_name)}</td>
+                        <td>${escHtml(transaction.appliance_name)}</td>
                         <td>₱${parseFloat(transaction.total_amount).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
-                        <td><span class="status-badge ${statusClass}">${transaction.payment_status}</span></td>
+                        <td><span class="status-badge ${statusClass}">${escHtml(transaction.payment_status)}</span></td>
                                 <td>${paymentDate}</td>
                                 <td>${paymentDueDate}</td>
-                        <td>${transaction.received_by_name || transaction.received_by}</td>
+                        <td>${escHtml(transaction.received_by_name || transaction.received_by)}</td>
                                 <td class="no-print">
                                     <a href="#" class="update-payment" data-id="${transaction.id}" data-toggle="modal" data-target="#updatePaymentModal">
                                         <i class="material-icons" data-toggle="tooltip" title="Update Payment">payment</i>
@@ -1584,7 +1586,7 @@ $userSession = $auth->requireAuth('admin');
                 $('.alert-notification').remove();
                 const alertHtml = `
                 <div class="alert alert-${type} alert-dismissible fade show" style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;
@@ -1976,13 +1978,13 @@ $userSession = $auth->requireAuth('admin');
             return `
                 <tr>
                     <td>${archive.id}</td>
-                    <td><span class="badge badge-secondary">${archive.table_name}</span></td>
+                    <td><span class="badge badge-secondary">${escHtml(archive.table_name)}</span></td>
                     <td>${archive.record_id}</td>
-                    <td>${reason}</td>
-                    <td>${deletedBy}</td>
+                    <td>${escHtml(reason)}</td>
+                    <td>${escHtml(deletedBy)}</td>
                     <td>${deletedAt}</td>
                     <td class="no-print">
-                        <a href="#" class="view-archive-details" data-id="${archive.id}" data-details='${JSON.stringify(archive).replace(/'/g, "&#39;")}' title="View Details">
+                        <a href="#" class="view-archive-details" data-id="${archive.id}" data-details='${escHtml(JSON.stringify(archive))}' title="View Details">
                             <i class="material-icons" data-toggle="tooltip">visibility</i>
                         </a>
                     </td>
@@ -2006,14 +2008,14 @@ $userSession = $auth->requireAuth('admin');
             <div style="text-align: left;">
                 <h5>Archive Record Details</h5>
                 <p><strong>ID:</strong> ${archive.id}</p>
-                <p><strong>Table:</strong> ${archive.table_name}</p>
+                <p><strong>Table:</strong> ${escHtml(archive.table_name)}</p>
                 <p><strong>Record ID:</strong> ${archive.record_id}</p>
                 <p><strong>Deleted At:</strong> ${new Date(archive.deleted_at).toLocaleString()}</p>
-                <p><strong>Deleted By:</strong> ${archive.deleted_by || 'System'}</p>
-                <p><strong>Reason:</strong> ${archive.reason || 'No reason provided'}</p>
+                <p><strong>Deleted By:</strong> ${escHtml(archive.deleted_by || 'System')}</p>
+                <p><strong>Reason:</strong> ${escHtml(archive.reason || 'No reason provided')}</p>
                 <hr>
                 <h6>Deleted Data:</h6>
-                <pre style="max-height: 300px; overflow-y: auto; background: #f5f5f5; padding: 10px; border-radius: 4px;">${JSON.stringify(archive.deleted_data, null, 2)}</pre>
+                <pre style="max-height: 300px; overflow-y: auto; background: #f5f5f5; padding: 10px; border-radius: 4px;">${escHtml(JSON.stringify(archive.deleted_data, null, 2))}</pre>
             </div>
         `;
         

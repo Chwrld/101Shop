@@ -57,10 +57,7 @@ try {
                 sendResponse(false, null, 'Method not allowed', 405);
             }
 
-            $archive_id = isset($_GET['id']) ? intval($_GET['id']) : null;
-            if (!$archive_id) {
-                sendResponse(false, null, 'Archive ID is required', 400);
-            }
+            $archive_id = apiPositiveId($_GET['id'] ?? null);
             
             $result = $archiveHandler->restoreRecord($archive_id);
             if ($result) {
@@ -73,7 +70,8 @@ try {
         default:
             sendResponse(false, null, 'Endpoint not found', 404);
     }
-} catch (Exception $e) {
-    sendResponse(false, null, $e->getMessage(), 400);
+} catch (Throwable $e) {
+    error_log('API error: ' . $e->getMessage());
+    sendResponse(false, null, 'An internal error occurred', 500);
 }
 ?>

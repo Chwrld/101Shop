@@ -11,6 +11,7 @@ $userSession = $auth->requireAuth('staff');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Transactions - View Only</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -310,6 +311,7 @@ $userSession = $auth->requireAuth('staff');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
 
@@ -424,12 +426,12 @@ $userSession = $auth->requireAuth('staff');
                 const row = `
                     <tr>
                         <td><strong>${tx.transaction_id || tx.id || 'N/A'}</strong></td>
-                        <td>${tx.customer_name || 'N/A'}</td>
-                        <td>${tx.appliance_name || 'N/A'}</td>
+                        <td>${escHtml(tx.customer_name || 'N/A')}</td>
+                        <td>${escHtml(tx.appliance_name || 'N/A')}</td>
                         <td>₱${parseFloat(tx.total_amount || 0).toFixed(2)}</td>
                         <td>${statusBadge}</td>
                         <td>${tx.payment_date ? new Date(tx.payment_date).toLocaleDateString() : 'N/A'}</td>
-                        <td>${tx.received_by || 'N/A'}</td>
+                        <td>${escHtml(tx.received_by || 'N/A')}</td>
                         <td class="no-print">
                             <button class="btn btn-sm btn-info view-transaction" data-id="${tx.transaction_id || tx.id}">
                                 <i class="material-icons align-middle" style="font-size: 16px;">visibility</i> View
@@ -541,7 +543,7 @@ $userSession = $auth->requireAuth('staff');
             $('.alert-notification').remove();
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-dismissible fade show" role="alert">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>

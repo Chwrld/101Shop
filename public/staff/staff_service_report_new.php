@@ -24,6 +24,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?= csrf_meta() ?>
     <title>Staff - Service Reports</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -815,7 +816,7 @@ try {
     </style>
     <script>
         // Current logged-in staff name available for client JS
-        window.currentStaffName = '<?php echo addslashes($_SESSION['user']['full_name'] ?? $_SESSION['user']['username'] ?? ''); ?>';
+        window.currentStaffName = <?= json_encode($_SESSION['user']['full_name'] ?? $_SESSION['user']['username'] ?? '', JSON_HEX_TAG) ?>;
     </script>
 </head>
 <body>
@@ -1321,6 +1322,7 @@ try {
     </div>
 
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1407,7 +1409,7 @@ try {
 
             $suggestions.empty();
             matches.forEach(c => {
-                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${c.name}</button>`);
+                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(c.name)}</button>`);
                 $item.data('id', c.id);
                 $item.on('click', function() {
                     setCustomerFromSuggestion(c.id, c.name);
@@ -1894,7 +1896,7 @@ try {
                 $('.alert-notification').remove();
                 const alertHtml = `
                     <div class="alert-notification alert alert-${type} alert-dismissible fade show" role="alert">
-                        ${message}
+                        ${escHtml(message)}
                         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -1946,7 +1948,7 @@ try {
                             const address = customer.address || '';
                             
                             // Add to dropdown
-                            select.append(`<option value="${id}">${name}</option>`);
+                            select.append(`<option value="${id}">${escHtml(name)}</option>`);
                             
                             // Add to search suggestions list
                             window.customersList.push({
@@ -2089,7 +2091,7 @@ try {
                                 name = appliance.appliance_name || appliance.name || ('Appliance ' + (id || ''));
                             }
                             
-                            select.append(`<option value="${id}">${name}</option>`);
+                            select.append(`<option value="${id}">${escHtml(name)}</option>`);
                         });
                         
                         // Auto-select appliance if ID provided
@@ -2139,7 +2141,7 @@ try {
                                 const partName = part.part_no || part.name || part.part_name || `Part ${pid}`;
                                 const stock = part.quantity_stock || 0;
                                 const label = `${partName} (Stock: ${stock})`;
-                                $sel.append(`<option value="${pid}" data-price="${price}">${label}</option>`);
+                                $sel.append(`<option value="${pid}" data-price="${price}">${escHtml(label)}</option>`);
                             });
                         });
                     }
@@ -2155,7 +2157,7 @@ try {
 
         function loadStaff() {
             $.ajax({
-                url: '../backend/api/staff_api.php?action=getAllStaffs',
+                url: '../backend/api/staff_api.php?action=getStaffsByRole',
                 method: 'GET',
                 dataType: 'json',
                 success: function(data) {
@@ -2291,7 +2293,7 @@ try {
                     const staffName = staff.full_name || staff.fullName || staff.name || staff.staff_name || staff.username;
                     const staffRole = (staff.role || staff.position || staff.job_title || '').toString().toLowerCase();
                     if (staffRole === role.toString().toLowerCase()) {
-                        select.append(`<option value=\"${staffId}\">${staffName}</option>`);
+                        select.append(`<option value=\"${staffId}\">${escHtml(staffName)}</option>`);
                     }
                 });
             });
@@ -2454,7 +2456,7 @@ try {
                 const partName = part.part_no || part.name || part.part_name || `Part ${pid}`;
                 const stock = part.quantity_stock || 0;
                 const label = `${partName} (Stock: ${stock})`;
-                partSelect.append(`<option value="${pid}" data-price="${price}">${label}</option>`);
+                partSelect.append(`<option value="${pid}" data-price="${price}">${escHtml(label)}</option>`);
             });
 
             const row = `
@@ -3059,7 +3061,7 @@ try {
                         statusBadge = '<span class="badge badge-secondary">Release Out</span>';
                         break;
                     default:
-                        statusBadge = `<span class="badge badge-light">${statusText || 'N/A'}</span>`;
+                        statusBadge = `<span class="badge badge-light">${escHtml(statusText || 'N/A')}</span>`;
                 }
                 
                 // show assign to me button when pending and not assigned
@@ -3071,9 +3073,9 @@ try {
                 $tbody.append(`
                     <tr>
                         <td>${report.report_id || ''}</td>
-                        <td>${report.customer_name || ''}</td>
-                        <td>${report.appliance_name || ''}</td>
-                        <td>${serviceTypes}</td>
+                        <td>${escHtml(report.customer_name || '')}</td>
+                        <td>${escHtml(report.appliance_name || '')}</td>
+                        <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
                         <td>${dateReleasedOut}</td>
                         <td>${statusBadge}</td>

@@ -10,6 +10,7 @@ $userSession = $auth->requireAuth('both');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Archive History - Repair System</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -758,6 +759,7 @@ $userSession = $auth->requireAuth('both');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
 
@@ -968,18 +970,18 @@ $userSession = $auth->requireAuth('both');
             return `
                 <tr>
                     <td><strong>#${item.id}</strong></td>
-                    <td><span class="badge ${badgeClass}">${item.table_name}</span></td>
+                    <td><span class="badge ${badgeClass}">${escHtml(item.table_name)}</span></td>
                     <td>
                         <div style="display: flex; flex-direction: column; gap: 4px;">
                             <div><span style="color: #999; font-size: 0.85rem;">Record ID:</span></div>
                             <div><strong>#${item.record_id}</strong></div>
                             <div style="margin-top: 6px;"><span style="color: #999; font-size: 0.85rem;">Record Name:</span></div>
-                            <div><strong>${recordName}</strong></div>
+                            <div><strong>${escHtml(recordName)}</strong></div>
                         </div>
                     </td>
                     <td><small>${deletedAt}</small></td>
-                    <td><small>${deletedByFormatted}</small></td>
-                    <td><small>${truncateText(reason, 50)}</small></td>
+                    <td><small>${escHtml(deletedByFormatted)}</small></td>
+                    <td><small>${escHtml(truncateText(reason, 50))}</small></td>
                     <td class="text-center" style="display: flex; gap: 8px; justify-content: center; align-items: center;">
                         <button class="btn btn-sm btn-info btn-view" data-id="${item.id}" style="width: 110px;">
                             <span class="material-icons" style="font-size: 18px;">visibility</span>
@@ -1260,11 +1262,11 @@ $userSession = $auth->requireAuth('both');
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">Table Type</div>
-                        <div class="detail-value"><span class="badge ${getBadgeClass(item.table_name)}">${item.table_name}</span></div>
+                        <div class="detail-value"><span class="badge ${getBadgeClass(item.table_name)}">${escHtml(item.table_name)}</span></div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">Deleted By</div>
-                        <div class="detail-value">${deletedByFormatted}</div>
+                        <div class="detail-value">${escHtml(deletedByFormatted)}</div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">Deleted At</div>
@@ -1272,7 +1274,7 @@ $userSession = $auth->requireAuth('both');
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">Reason</div>
-                        <div class="detail-value">${item.reason || 'No reason provided'}</div>
+                        <div class="detail-value">${escHtml(item.reason || 'No reason provided')}</div>
                     </div>
                 </div>
                 <hr>
@@ -1318,8 +1320,8 @@ $userSession = $auth->requireAuth('both');
                 
                 html += `
                     <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #dee2e6;">
-                        <div style="font-weight: 600; color: #495057; margin-bottom: 4px;">${label}:</div>
-                        <div style="color: #6c757d; word-break: break-word;">${displayValue}</div>
+                        <div style="font-weight: 600; color: #495057; margin-bottom: 4px;">${escHtml(label)}:</div>
+                        <div style="color: #6c757d; word-break: break-word;">${escHtml(displayValue)}</div>
                     </div>
                 `;
             }
@@ -1365,12 +1367,21 @@ $userSession = $auth->requireAuth('both');
                 item.record_id,
                 item.deleted_at,
                 item.deleted_by || 'System',
-                (item.reason || 'No reason provided').replace(/,/g, ';')
+                item.reason || 'No reason provided'
             ]);
 
-            let csv = headers.join(',') + '\n';
+            // Quote every cell and neutralise spreadsheet formula injection.
+            const csvCell = (value) => {
+                let text = (value === null || value === undefined) ? '' : String(value);
+                if (/^[=+\-@\t\r]/.test(text)) {
+                    text = "'" + text;
+                }
+                return '"' + text.replace(/"/g, '""') + '"';
+            };
+
+            let csv = headers.map(csvCell).join(',') + '\n';
             rows.forEach(row => {
-                csv += row.join(',') + '\n';
+                csv += row.map(csvCell).join(',') + '\n';
             });
 
             const blob = new Blob([csv], { type: 'text/csv' });
@@ -1404,8 +1415,8 @@ $userSession = $auth->requireAuth('both');
                     <td colspan="7">
                         <div class="empty-state">
                             <span class="material-icons">${icon}</span>
-                            <h4>${title}</h4>
-                            <p>${message}</p>
+                            <h4>${escHtml(title)}</h4>
+                            <p>${escHtml(message)}</p>
                         </div>
                     </td>
                 </tr>
@@ -1432,7 +1443,7 @@ $userSession = $auth->requireAuth('both');
             const alertHtml = `
                 <div class="alert-custom alert-${type}">
                     <span class="material-icons">${icons[type]}</span>
-                    <span>${message}</span>
+                    <span>${escHtml(message)}</span>
                     <button type="button" class="close" onclick="$(this).parent().fadeOut(300, function() { $(this).remove(); })">
                         <span>&times;</span>
                     </button>

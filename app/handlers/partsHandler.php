@@ -34,7 +34,8 @@ class PartsHandler
 
             return $this->formatResponse(true, $parts);
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -97,7 +98,8 @@ class PartsHandler
                 'itemsPerPage' => $itemsPerPage
             ]);
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 
@@ -272,12 +274,13 @@ class PartsHandler
             } catch (Exception $e) {
                 error_log('Archive logging error: ' . $e->getMessage());
                 $archive_success = false;
-                $archive_failed_items[] = ['type' => 'parts', 'id' => $id, 'error' => $e->getMessage()];
+                $archive_failed_items[] = ['type' => 'parts', 'id' => $id];
             }
 
             if (!$archive_success) {
                 $this->conn->rollback();
-                $message = 'Part deleted but archiving failed. Failed to archive: ' . json_encode($archive_failed_items);
+                error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                $message = 'Unable to archive the record';
                 return $this->formatResponse(false, null, $message);
             }
 
@@ -306,7 +309,8 @@ class PartsHandler
             if ($this->conn->in_transaction) {
                 $this->conn->rollback();
             }
-            return $this->formatResponse(false, null, 'Failed to archive part: ' . $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
     }
 

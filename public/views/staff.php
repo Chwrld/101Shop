@@ -11,6 +11,7 @@ $userSession = $auth->requireAuth('admin');
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <?= csrf_meta() ?>
     <title>Staff Management</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
@@ -444,6 +445,7 @@ $userSession = $auth->requireAuth('admin');
 
     <!-- Scripts -->
     <script src="../js/jquery-3.3.1.min.js"></script>
+    <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
 
@@ -654,10 +656,10 @@ $userSession = $auth->requireAuth('admin');
                 html += `
                     <div style="background: #f9f9f9; padding: 10px; margin-bottom: 8px; border-radius: 4px; border-left: 3px solid #17a2b8;">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                            <span style="font-weight: 600; font-size: 11px; color: #333;">${comment.author}</span>
+                            <span style="font-weight: 600; font-size: 11px; color: #333;">${escHtml(comment.author)}</span>
                             <span style="font-size: 10px; color: #999;">${comment.timestamp}</span>
                         </div>
-                        <div style="font-size: 11px; color: #555; line-height: 1.4; margin-bottom: 6px;">${comment.text}</div>
+                        <div style="font-size: 11px; color: #555; line-height: 1.4; margin-bottom: 6px;">${escHtml(comment.text)}</div>
                         <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteStaffComment(${comment.id}, '${currentStaffId}')" style="font-size: 10px; padding: 2px 6px;">Delete</button>
                     </div>
                 `;
@@ -753,7 +755,7 @@ $userSession = $auth->requireAuth('admin');
 
             const alertHtml = `
                 <div class="alert-notification alert alert-${type} alert-dismissible fade show">
-                    ${message}
+                    ${escHtml(message)}
                     <button type="button" class="close" data-dismiss="alert">&times;</button>
                 </div>
             `;
@@ -858,7 +860,7 @@ $userSession = $auth->requireAuth('admin');
                             } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
-                            $('#staffsTableBody').html('<tr><td colspan="10">Error: ' + errorMsg + '</td></tr>');
+                            $('#staffsTableBody').html('<tr><td colspan="10">Error: ' + escHtml(errorMsg) + '</td></tr>');
                         }
                     },
                     error: function(xhr, status, error) {
@@ -929,7 +931,7 @@ $userSession = $auth->requireAuth('admin');
             } else if (statusText.toLowerCase() === 'inactive') {
                 statusSpan = '<span class="status-inactive">Inactive</span>';
             } else {
-                statusSpan = `<span>${statusText}</span>`;
+                statusSpan = `<span>${escHtml(statusText)}</span>`;
             }
 
             // Format dates for better display
@@ -939,10 +941,10 @@ $userSession = $auth->requireAuth('admin');
             return `
                 <tr>
                     <td>${staff.staff_id || ''}</td>
-                    <td>${staff.full_name || ''}</td>
-                    <td>${staff.username || ''}</td>
-                    <td>${staff.email || ''}</td>
-                    <td>${staff.role || ''}</td>
+                    <td>${escHtml(staff.full_name || '')}</td>
+                    <td>${escHtml(staff.username || '')}</td>
+                    <td>${escHtml(staff.email || '')}</td>
+                    <td>${escHtml(staff.role || '')}</td>
                     <td>${statusSpan}</td>
                     <td>${dateCreated}</td>
                     <td>${lastLogin}</td>

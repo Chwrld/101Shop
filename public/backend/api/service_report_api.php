@@ -11,11 +11,6 @@ require __DIR__ . '/../../../app/handlers/Database.php';
 require __DIR__ . '/apiGuard.php';
 header("Content-Type: application/json");
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
-
 // Prevent PHP notices/warnings from being sent to the client as HTML
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
@@ -33,7 +28,7 @@ register_shutdown_function(function () {
         echo json_encode([
             'success' => false,
             'data' => null,
-            'message' => 'Server error: ' . $err['message']
+            'message' => 'Internal server error'
         ]);
     }
 });
@@ -80,6 +75,9 @@ try {
     // Handle different actions
     switch ($action) {
         case 'addProgressComment':
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+                sendResponse(false, null, 'Method not allowed', 405);
+            }
             handleAddProgressComment($conn, $jsonInput);
             break;
         case 'getProgressComments':
@@ -111,7 +109,7 @@ function handleAddProgressComment($conn, $input = null)
         sendResponse(false, null, 'Invalid JSON input', 400);
     }
 
-    $report_id = isset($input['report_id']) ? intval($input['report_id']) : 0;
+    $report_id = apiPositiveId($input['report_id'] ?? null);
     $progress_key = isset($input['progress_key']) ? trim($input['progress_key']) : '';
     $comment_text = isset($input['comment_text']) ? trim($input['comment_text']) : '';
     $created_by = isset($_SESSION['user_id']) ? intval($_SESSION['user_id']) : (isset($_SESSION['user']['id']) ? intval($_SESSION['user']['id']) : (isset($_SESSION['user']['user_id']) ? intval($_SESSION['user']['user_id']) : NULL));
@@ -174,7 +172,7 @@ function handleAddProgressComment($conn, $input = null)
     ";
 
     if (!$conn->query($ensureTableQuery)) {
-        sendResponse(false, null, 'Failed to create comments table: ' . $conn->error, 500);
+        sendResponse(false, null, 'Unable to initialise comments storage', 500);
     }
 
     // Ensure required columns exist for older schemas
@@ -204,7 +202,7 @@ function handleAddProgressComment($conn, $input = null)
 
     $stmt = $conn->prepare($insertQuery);
     if (!$stmt) {
-        sendResponse(false, null, 'Prepare failed: ' . $conn->error, 500);
+        sendResponse(false, null, 'Database error', 500);
     }
 
     // Bind parameters: i=int, s=string, s=string, i=int, s=string
@@ -215,7 +213,7 @@ function handleAddProgressComment($conn, $input = null)
     $stmt->bind_param('issis', $report_id, $progress_key, $comment_text, $created_by, $created_by_name);
 
     if (!$stmt->execute()) {
-        sendResponse(false, null, 'Failed to add comment: ' . $stmt->error, 500);
+        sendResponse(false, null, 'Unable to add comment', 500);
     }
 
     $commentId = $stmt->insert_id;
@@ -226,11 +224,7 @@ function handleAddProgressComment($conn, $input = null)
 
 function handleGetProgressComments($conn)
 {
-    $report_id = isset($_GET['report_id']) ? intval($_GET['report_id']) : 0;
-
-    if (!$report_id) {
-        sendResponse(false, null, 'Missing report_id', 400);
-    }
+    $report_id = apiPositiveId($_GET['report_id'] ?? null);
 
     // Ensure table exists with proper schema
     $ensureTableQuery = "
@@ -251,7 +245,7 @@ function handleGetProgressComments($conn)
 
     if (!$conn->query($ensureTableQuery)) {
         // Table creation failed, but try to continue
-        error_log('Failed to create comments table: ' . $conn->error);
+        error_log('Unable to initialise comments storage');
     }
 
     // Fetch all comments for the report
@@ -270,13 +264,13 @@ function handleGetProgressComments($conn)
 
     $stmt = $conn->prepare($query);
     if (!$stmt) {
-        sendResponse(false, null, 'Prepare failed: ' . $conn->error, 500);
+        sendResponse(false, null, 'Database error', 500);
     }
 
     $stmt->bind_param('i', $report_id);
     
     if (!$stmt->execute()) {
-        sendResponse(false, null, 'Query failed: ' . $stmt->error, 500);
+        sendResponse(false, null, 'Unable to load comments', 500);
     }
 
     $result = $stmt->get_result();
@@ -304,11 +298,7 @@ function handleDeleteProgressComment($conn)
         sendResponse(false, null, 'Method not allowed', 405);
     }
 
-    $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
-
-    if (!$id) {
-        sendResponse(false, null, 'Missing comment id', 400);
-    }
+    $id = apiPositiveId($_GET['id'] ?? null);
 
     // Check if table exists
     $tableCheckQuery = "SHOW TABLES LIKE 'service_progress_comments'";
@@ -324,13 +314,13 @@ function handleDeleteProgressComment($conn)
 
     $stmt = $conn->prepare($deleteQuery);
     if (!$stmt) {
-        sendResponse(false, null, 'Prepare failed: ' . $conn->error, 500);
+        sendResponse(false, null, 'Database error', 500);
     }
 
     $stmt->bind_param('i', $id);
     
     if (!$stmt->execute()) {
-        sendResponse(false, null, 'Failed to delete comment: ' . $stmt->error, 500);
+        sendResponse(false, null, 'Unable to delete comment', 500);
     }
 
     $affectedRows = $stmt->affected_rows;

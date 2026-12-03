@@ -55,7 +55,8 @@ class CustomerHandler
 
             return $this->formatResponse(true, $customers);
         } catch (Exception $e) {
-            return $this->formatResponse(false, null, $e->getMessage());
+            error_log(__METHOD__ . ': ' . $e->getMessage());
+            return $this->formatResponse(false, null, 'An internal error occurred');
         }
 
         return $customers;
@@ -252,7 +253,8 @@ class CustomerHandler
             if (!$archive_success) {
                 // If archiving failed, rollback transaction and return error
                 $this->conn->rollback();
-                $message = 'Customer and appliances archival failed. Failed to archive: ' . json_encode($archive_failed_items);
+                error_log(__METHOD__ . ': archival failed: ' . json_encode($archive_failed_items));
+                $message = 'Unable to archive the record';
                 return $this->formatResponse(false, null, $message);
             }
 

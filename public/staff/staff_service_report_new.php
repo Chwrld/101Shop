@@ -465,8 +465,18 @@ try {
                 filter: none !important;
             }
             
+            /* Keep both copies on a single Letter page (page height minus margins) */
+            #print-report-body img {
+                display: block !important;
+                width: auto !important;
+                max-width: 100% !important;
+                max-height: 10.3in !important;
+                margin: 0 auto !important;
+                page-break-inside: avoid !important;
+            }
+
             @page {
-                size: A4;
+                size: 8.5in 11in;
                 margin: 0.3in;
             }
         }
@@ -1327,6 +1337,7 @@ try {
     <script src="../js/bootstrap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="javascripts/script_for_report.js"></script>
+    <script src="javascripts/service_report_print.js"></script>
     <script type="text/javascript">
         // Customer search function
         function initCustomerSearch() {
@@ -1820,10 +1831,10 @@ try {
                     // Load customer details
                     loadCustomerDetails(customerId);
                     
-                    // NOTE: Date In is now set based on the selected appliance,
-                    // not from previous service reports. This allows staff to
-                    // work with appliances added at different times.
-                    console.log('Date In will be set when appliance is selected');
+                    // The selected customer must also fetch its Date In from
+                    // Customer Info (appliances recorded for the customer).
+                    applyDateInFromCustomerInfo(customerId);
+                    console.log('Date In will also be fetched from Customer Info');
                 }
             });
 
@@ -1975,6 +1986,75 @@ try {
                     }
                 }
             });
+        }
+
+        // When a customer is selected, fetch that customer's Date In from
+        // Customer Info (appliances recorded for the customer) and populate
+        // the service report's Date In field. Prefers the currently selected
+        // appliance, then the first appliance with a Date In, then the first
+        // appliance. Does not fabricate a date if Customer Info has none.
+        function applyDateInFromCustomerInfo(customerId) {
+            if (!customerId) {
+                return;
+            }
+
+            $.ajax({
+                url: '../backend/api/customer_appliance_api.php?action=getAppliancesByCustomerId&customerId=' + encodeURIComponent(customerId),
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    let appliances = [];
+                    if (data && data.success && data.data) {
+                        if (Array.isArray(data.data)) {
+                            appliances = data.data;
+                        } else if (Array.isArray(data.data.appliances)) {
+                            appliances = data.data.appliances;
+                        } else if (Array.isArray(data.data.data)) {
+                            appliances = data.data.data;
+                        }
+                    }
+
+                    const dateIn = pickCustomerDateIn(appliances);
+                    if (dateIn) {
+                        $('#date-in').val(toDateInputValue(dateIn));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.warn('Could not fetch Date In from Customer Info:', error);
+                }
+            });
+        }
+
+        function pickCustomerDateIn(appliances) {
+            if (!appliances || appliances.length === 0) {
+                return '';
+            }
+
+            const applianceId = (a) => a.appliance_id || a.id || a.applianceId;
+            const selectedId = $('#appliance-select').val();
+
+            let chosen = null;
+            if (selectedId) {
+                chosen = appliances.find(a => applianceId(a) == selectedId) || null;
+            }
+            if (!chosen) {
+                chosen = appliances.find(a => a.date_in) || null;
+            }
+            if (!chosen) {
+                chosen = appliances[0] || null;
+            }
+
+            return chosen && chosen.date_in ? chosen.date_in : '';
+        }
+
+        function toDateInputValue(dateString) {
+            if (!dateString) return '';
+            if (dateString.includes('-')) return dateString;
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+            }
+            return dateString;
         }
 
         function loadCustomerDetails(customerId) {
@@ -2376,39 +2456,6 @@ try {
                     'padding-right': ''
                 });
             }, 100);
-        });
-
-        // Assign-to-me button handler
-        $(document).on('click', '.assign-report', function(e) {
-            e.preventDefault();
-            const reportId = $(this).data('id');
-            const techName = window.currentStaffName || '';
-            if (!techName) {
-                showAlert('error', 'Cannot determine your staff name for assignment');
-                return;
-            }
-
-            if (!confirm('Assign report #' + reportId + ' to you (' + techName + ')?')) return;
-
-            $.ajax({
-                url: '../backend/api/service_api.php?action=assign',
-                method: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify({ report_id: reportId, technician: techName }),
-                success: function(res) {
-                    if (res && res.success) {
-                        showAlert('success', 'Report assigned successfully');
-                        loadServiceReports();
-                        // notify other tabs/dashboards
-                        try { localStorage.setItem('dashboardRefreshNeeded', Date.now()); } catch (e) {}
-                    } else {
-                        showAlert('error', 'Assign failed: ' + (res.message || 'Unknown'));
-                    }
-                },
-                error: function(xhr) {
-                    showAlert('error', 'Assign request failed');
-                }
-            });
         });
 
         // Service report list search input
@@ -3210,79 +3257,8 @@ try {
                     serviceTypes = report.service_types;
                 }
 
-                // D.R. format (based on D.R.xlsx)
-                const escH = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-                const drDateRaw = report.date_delivered || report.date_pulled_out || report.date_in || '';
-                const drDate = drDateRaw ? new Date(drDateRaw).toLocaleDateString() : '';
-                const model = report.appliance_model || '';
-                const serial = report.appliance_serial || '';
-                let modelSerial = [model, serial].filter(Boolean).join(' / ');
-                if (!modelSerial) modelSerial = report.appliance_name || '';
-                const remarksText = (report.remarks && String(report.remarks).trim()) ? report.remarks : (report.findings || '');
-                const preparedBy = report.receptionist || report.staff_name || '';
-                const technician = report.technician || '';
-                const receivedBy = report.released_by || '';
-                const laborAmt = parseFloat(report.labor || 0).toFixed(2);
-                const othersAmt = parseFloat(report.pullout_delivery || 0).toFixed(2);
-                const partsAmt = parseFloat(report.parts_total_charge || 0).toFixed(2);
-                const totalAmt = parseFloat(report.total_amount || 0).toFixed(2);
-                const toName = report.customer_name || '';
-                const address = report.customer_address || '';
-                const contact = report.customer_contact || '';
-
-                let itemRows = [{qty:'1', model:modelSerial, remarks:remarksText}];
-                if (report.parts && Array.isArray(report.parts)) {
-                    report.parts.forEach(p => {
-                        if (p && (p.part_name || p.quantity)) itemRows.push({qty: p.quantity ?? '', model: p.part_name || '', remarks: ''});
-                    });
-                }
-                while (itemRows.length < 5) itemRows.push({qty:'', model:'', remarks:''});
-
-                const drCopy = (copyTitle) => {
-                    const rowsHtml = itemRows.map((r, idx) => {
-                        const amtCell = idx === 0 ? `<td rowspan="${itemRows.length}" style="border:1px solid #000;padding:3px 4px;vertical-align:top;font-size:11px;">
-                            <div style="display:flex;justify-content:space-between;padding:2px 0;"><span>PARTS</span><span>${partsAmt}</span></div>
-                            <div style="display:flex;justify-content:space-between;padding:2px 0;"><span>LABOR</span><span>${laborAmt}</span></div>
-                            <div style="display:flex;justify-content:space-between;padding:2px 0;"><span>OTHERS</span><span>${othersAmt}</span></div>
-                            <div style="display:flex;justify-content:space-between;padding:3px 0 0 0;margin-top:4px;border-top:1px solid #000;font-weight:bold;"><span>TOTAL:</span><span>${totalAmt}</span></div>
-                          </td>` : '';
-                        return `<tr>
-                          <td style="border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;">${escH(r.qty)}</td>
-                          <td style="border:1px solid #000;padding:3px 4px;font-size:11px;">${escH(r.model)}</td>
-                          <td style="border:1px solid #000;padding:3px 4px;font-size:11px;">${idx===0?escH(r.remarks):''}</td>
-                          ${amtCell}
-                        </tr>`;
-                    }).join('');
-                    return `<div style="padding:6px 4px;font-family:Arial,sans-serif;color:#000;font-size:12px;">
-                      <table style="width:100%;border-collapse:collapse;margin-bottom:2px;"><tr>
-                        <td style="font-weight:bold;font-size:16px;width:45%;vertical-align:top;">101 REPAIR SHOP${copyTitle?`<div style="font-size:9px;font-weight:normal;">${escH(copyTitle)}</div>`:''}</td>
-                        <td style="font-weight:bold;font-size:18px;vertical-align:top;padding-left:10px;">DELIVERY / PULL OUT RECEIPT</td>
-                      </tr></table>
-                      <table style="width:100%;border-collapse:collapse;margin-bottom:2px;">
-                        <tr><td style="width:60%;padding:1px 0;">TO: ${escH(toName)}</td><td style="width:40%;padding:1px 0;">DATE: ${escH(drDate)}</td></tr>
-                        <tr><td colspan="2" style="padding:1px 0;">ADDRESS: ${escH(address)}</td></tr>
-                        <tr><td colspan="2" style="padding:1px 0;">CONTACT NO: ${escH(contact)}</td></tr>
-                      </table>
-                      <div style="margin:2px 0 4px 0;"><span style="display:inline-block;width:12px;height:12px;border:1px solid #000;vertical-align:middle;margin-right:2px;"></span> UNDER WRTY &nbsp;&nbsp;&nbsp; <span style="display:inline-block;width:12px;height:12px;border:1px solid #000;vertical-align:middle;margin-right:2px;"></span> OUT WRTY</div>
-                      <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
-                        <colgroup><col style="width:8%"><col style="width:34%"><col style="width:28%"><col style="width:30%"></colgroup>
-                        <tr><th style="border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;">QTY</th><th style="border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;">MODEL / SERIAL NO.</th><th style="border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;">REMARKS</th><th style="border:1px solid #000;padding:3px 4px;text-align:center;font-size:11px;">FOR IN-HOUSE REPAIR</th></tr>
-                        ${rowsHtml}
-                      </table>
-                      <table style="width:100%;border-collapse:collapse;margin-top:6px;">
-                        <tr><td style="padding:2px 0;">PREPARED BY: ${escH(preparedBy)}</td><td style="padding:2px 0;text-align:right;">RECEIVED BY: ${escH(receivedBy)}</td></tr>
-                        <tr><td colspan="2" style="padding:2px 0;">TECHNICIAN: ${escH(technician)}</td></tr>
-                      </table>
-                    </div>`;
-                };
-
-                const printContentHtml = `
-                    <div style="background:#fff;color:#000;font-family:Arial,sans-serif;">
-                      ${drCopy('')}
-                      <hr style="border:none;border-top:1px dashed #000;margin:10px 0;">
-                      ${drCopy('AUTHORIZED SERVICE CENTER')}
-                    </div>
-                `;
+                // SERVICE REPORT format (SERVICE REPORT.xlsx) with Terms and Condition
+                const printContentHtml = buildServiceReportHtml(report, 2);
 
                 tempContainer.innerHTML = printContentHtml;
                 document.body.appendChild(tempContainer);

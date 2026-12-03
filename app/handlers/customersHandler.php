@@ -135,8 +135,64 @@ class CustomerHandler
         return $result->fetch_assoc();
     }
 
+    /**
+     * Find an existing customer record that is the "same customer" as the
+     * supplied details, i.e. a duplicate that must not be added again.
+     *
+     * A customer is considered the same when first name, last name and phone
+     * number all match an existing record. Matching is case-insensitive and
+     * ignores leading/trailing whitespace. When $excludeCustomerId is given,
+     * that record is skipped (used when checking an update against itself).
+     *
+     * @return array|null The matching customer row, or null if none exists.
+     */
+    public function findDuplicateCustomer($first_name, $last_name, $address, $phone_no, $excludeCustomerId = null)
+    {
+        $first_name = trim((string) $first_name);
+        $last_name  = trim((string) $last_name);
+        $phone_no   = trim((string) $phone_no);
+
+        $sql = "SELECT * FROM " . $this->table_name . "
+                WHERE LOWER(TRIM(first_name)) = LOWER(TRIM(?))
+                  AND LOWER(TRIM(last_name)) = LOWER(TRIM(?))
+                  AND LOWER(TRIM(phone_no)) = LOWER(TRIM(?))";
+
+        $params = [$first_name, $last_name, $phone_no];
+        $types = "sss";
+
+        if ($excludeCustomerId !== null) {
+            $sql .= " AND customer_id <> ?";
+            $params[] = (int) $excludeCustomerId;
+            $types .= "i";
+        }
+
+        $sql .= " LIMIT 1";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+        $row = $result ? $result->fetch_assoc() : null;
+
+        return $row ?: null;
+    }
+
+    /**
+     * Whether a same customer record already exists (see findDuplicateCustomer).
+     */
+    public function customerExists($first_name, $last_name, $address, $phone_no, $excludeCustomerId = null)
+    {
+        return $this->findDuplicateCustomer($first_name, $last_name, $address, $phone_no, $excludeCustomerId) !== null;
+    }
+
     public function addCustomer($first_name, $last_name, $address, $phone_no)
     {
+        // Must not input/add a same customer if it already has a record.
+        if ($this->customerExists($first_name, $last_name, $address, $phone_no)) {
+            return false;
+        }
+
         $query = "INSERT INTO " . $this->table_name . " 
                   (first_name, last_name, address, phone_no) 
                   VALUES (?, ?, ?, ?)";
@@ -168,6 +224,12 @@ class CustomerHandler
 
     public function updateCustomer($id, $first_name, $last_name, $address, $phone_no)
     {
+        // Must not turn an update into a same customer that already has a record
+        // (excluding the record being updated itself).
+        if ($this->customerExists($first_name, $last_name, $address, $phone_no, $id)) {
+            return false;
+        }
+
         // Get old values for audit log
         $old_customer = $this->getCustomerById($id);
         

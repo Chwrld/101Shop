@@ -595,10 +595,85 @@ class ServiceHandler {
             $data['appliance_model'] = $data['appliance_model'] ?? null;
             $data['appliance_serial'] = $data['appliance_serial'] ?? null;
 
+            // Fill in the selected appliance's details (brand, product, model no., serial no.)
+            $appliance = $this->findReportAppliance($data);
+            if ($appliance) {
+                $data['appliance_brand'] = $appliance['brand'];
+                $data['appliance_product'] = $appliance['product'];
+                $data['appliance_model'] = $appliance['model_no'];
+                $data['appliance_serial'] = $appliance['serial_no'];
+            }
+
             return $this->formatResponse(true, $data);
         } catch(Exception $e) {
             error_log(__METHOD__ . ': ' . $e->getMessage());
             return $this->formatResponse(false, null, 'An internal error occurred');
+        }
+    }
+
+    // service_reports only stores the appliance label ("Brand - Serial (Category)"), so resolve
+    // the appliance row from the appliance_id column when present, else from that label.
+    private function findReportAppliance(array $data) {
+        try {
+            if (!empty($data['appliance_id'])) {
+                $stmt = $this->conn->prepare("SELECT brand, product, model_no, serial_no FROM appliances WHERE appliance_id = ? LIMIT 1");
+                $applianceId = (int)$data['appliance_id'];
+                $stmt->bind_param('i', $applianceId);
+                $stmt->execute();
+                $row = $stmt->get_result()->fetch_assoc();
+                if ($row) return $row;
+            }
+
+            $label = (string)($data['appliance_name'] ?? '');
+            for ($i = 0; $i < 10; $i++) {
+                $decoded = html_entity_decode($label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if ($decoded === $label) break;
+                $label = $decoded;
+            }
+            if (!preg_match('/^(.*?)\s+-\s+(.*?)\s*\(([^)]*)\)\s*$/', $label, $m)) return null;
+            $brand = trim($m[1]);
+            $ident = trim($m[2]);
+            $category = trim($m[3]);
+
+            $sql = "SELECT a.brand, a.product, a.model_no, a.serial_no, a.customer_id FROM appliances a WHERE a.brand = ?";
+            $types = 's';
+            $params = [$brand];
+            if ($ident !== '' && strcasecmp($ident, 'No Serial') !== 0) {
+                $sql .= " AND (a.serial_no = ? OR a.model_no = ?)";
+                $types .= 'ss';
+                $params[] = $ident;
+                $params[] = $ident;
+            }
+            if ($category !== '' && strcasecmp($category, 'No Model') !== 0) {
+                $sql .= " AND a.category = ?";
+                $types .= 's';
+                $params[] = $category;
+            }
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            if (!$rows) return null;
+            if (count($rows) === 1) return $rows[0];
+
+            // Several appliances share the label: prefer the one owned by the report's customer
+            $customerName = (string)($data['customer_name'] ?? '');
+            for ($i = 0; $i < 10; $i++) {
+                $decoded = html_entity_decode($customerName, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if ($decoded === $customerName) break;
+                $customerName = $decoded;
+            }
+            $stmt = $this->conn->prepare("SELECT customer_id FROM customers WHERE CONCAT(TRIM(first_name), ' ', TRIM(last_name)) = ?");
+            $stmt->bind_param('s', $customerName);
+            $stmt->execute();
+            $ids = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'customer_id');
+            foreach ($rows as $row) {
+                if (in_array($row['customer_id'], $ids)) return $row;
+            }
+            return $rows[0];
+        } catch (Throwable $e) {
+            error_log('Failed to lookup appliance details: ' . $e->getMessage());
+            return null;
         }
     }
     

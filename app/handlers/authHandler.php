@@ -267,7 +267,7 @@ class AuthHandler {
     private function mapRoleToUserType($role) {
         $role = strtolower(trim($role));
 
-        if ($role === 'manager') {
+        if ($role === 'admin' || $role === 'manager') {
             return 'admin';
         } elseif (in_array($role, ['secretary', 'technician'])) {
             return 'staff';

@@ -45,6 +45,14 @@ curl -sS -c "$JAR" -b "$JAR" -o "$TMP" "$BASE/index.php"
 TOKEN="$(sed -n 's/.*name="csrf_token" value="\([a-f0-9]*\)".*/\1/p' "$TMP")"
 if [ -n "$TOKEN" ]; then pass "CSRF token issued"; else fail "CSRF token issued"; fi
 
+refresh_body="$(curl -sS -D "$TMP" -b "$JAR" "$BASE/index.php?sign_in_token=1")"
+expect_header "Sign-in token response prevents caching" '^Cache-Control: .*no-store'
+if [ -n "$TOKEN" ] && [ "$refresh_body" = "{\"csrf_token\":\"$TOKEN\"}" ]; then
+  pass "Sign-in token refresh matches the current session"
+else
+  fail "Sign-in token refresh matches the current session"
+fi
+
 curl -sS -D "$TMP" -o /dev/null "$BASE/index.php"
 expect_header "X-Content-Type-Options" "^X-Content-Type-Options: *nosniff"
 expect_header "X-Frame-Options" "X-Frame-Options: *DENY"
@@ -80,6 +88,13 @@ expect_status "cross-origin login rejected" 403 \
 expect_status "missing CSRF token rejected" 403 \
   -X POST -H "Origin: $ORIGIN" -b "$JAR" \
   -d 'username=x&password=y' "$BASE/authentication/auth.php"
+
+curl -sS -o "$TMP" -b "$JAR" -d 'username=x&password=y' "$BASE/authentication/auth.php"
+if grep -Fq 'href="../index.php"' "$TMP"; then
+  pass "rejected sign-in links to a fresh form"
+else
+  fail "rejected sign-in links to a fresh form"
+fi
 
 # Logout must not be a GET.
 expect_status "GET logout rejected" 405 -b "$JAR" "$BASE/authentication/logout.php"

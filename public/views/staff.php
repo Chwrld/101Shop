@@ -194,6 +194,7 @@ $userSession = $auth->requireAuth('admin');
                                             <label for="roleSort">Role:</label>
                                             <select id="roleSort" class="form-control">
                                                 <option value="">All</option>
+                                                <option value="admin">Admin</option>
                                                 <option value="manager">Manager</option>
                                                 <option value="technician">Technician</option>
                                                 <option value="secretary">Secretary</option>
@@ -277,6 +278,7 @@ $userSession = $auth->requireAuth('admin');
                                                     <option value="">Select Role</option>
                                                     <option value="Technician">Technician</option>
                                                     <option value="Secretary">Secretary</option>
+                                                    <option value="Admin">Admin</option>
                                                     <option value="Manager">Manager</option>
                                                 </select>
                                             </div>
@@ -343,6 +345,7 @@ $userSession = $auth->requireAuth('admin');
                                                     <option value="">Select Role</option>
                                                     <option value="Technician">Technician</option>
                                                     <option value="Secretary">Secretary</option>
+                                                    <option value="Admin">Admin</option>
                                                     <option value="Manager">Manager</option>
                                                 </select>
                                             </div>

@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
+
+if (($_GET['sign_in_token'] ?? null) === '1' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['csrf_token' => csrf_token()]);
+    exit;
+}
 ?>
 
 <!DOCTYPE html>
@@ -49,7 +55,7 @@ require_once __DIR__ . '/bootstrap.php';
 
                         </div>
 
-                        <form action="./authentication/auth.php" method="POST" autocomplete="off">
+                        <form id="sign-in-form" action="./authentication/auth.php" method="POST" autocomplete="off">
                             <?= csrf_field() ?>
                             <div class="form-group">
                                 <label for="username">Username</label>
@@ -83,6 +89,42 @@ require_once __DIR__ . '/bootstrap.php';
     <script src="js/security.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('sign-in-form');
+            const tokenField = form.elements.namedItem('csrf_token');
+            if (typeof window.fetch === 'function' && typeof window.AbortController === 'function') {
+                let refreshing = false;
+                form.addEventListener('submit', async function(event) {
+                    event.preventDefault();
+                    if (refreshing) {
+                        return;
+                    }
+
+                    refreshing = true;
+                    const controller = new AbortController();
+                    const timeout = window.setTimeout(() => controller.abort(), 3000);
+                    try {
+                        const response = await fetch('./index.php?sign_in_token=1', {
+                            cache: 'no-store',
+                            credentials: 'same-origin',
+                            redirect: 'error',
+                            signal: controller.signal
+                        });
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (typeof data.csrf_token === 'string' && /^[a-f0-9]{64}$/.test(data.csrf_token)) {
+                                tokenField.value = data.csrf_token;
+                            }
+                        }
+                    } catch (error) {
+                        // Let the server validate the original form if the refresh fails.
+                    } finally {
+                        window.clearTimeout(timeout);
+                        refreshing = false;
+                    }
+                    HTMLFormElement.prototype.submit.call(form);
+                });
+            }
+
             const passwordInput = document.getElementById('password');
             const togglePassword = document.getElementById('togglePassword');
             if (passwordInput && togglePassword) {

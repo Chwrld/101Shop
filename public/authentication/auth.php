@@ -9,11 +9,48 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
     exit;
 }
-csrf_require();
+$isPasswordReset = isset($_GET['token']);
+if ($isPasswordReset) {
+    csrf_require();
+} elseif (!csrf_validate()) {
+    $sessionCookie = $_COOKIE[session_name()] ?? null;
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        $reason = 'session unavailable';
+    } elseif (csrf_token_from_request() === '') {
+        $reason = 'token missing';
+    } elseif ($sessionCookie === null) {
+        $reason = 'session cookie missing';
+    } elseif ($sessionCookie !== session_id()) {
+        $reason = 'session replaced';
+    } else {
+        $reason = 'token mismatch';
+    }
+    error_log('Sign-in CSRF validation failed: ' . $reason);
+    http_response_code(403);
+    header('Content-Type: text/html; charset=UTF-8');
+    echo <<<'HTML'
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in again - 101Shop</title>
+</head>
+<body>
+    <main>
+        <h1>Sign in again</h1>
+        <p>The sign-in security token is invalid or missing. Open a fresh sign-in page and try again.</p>
+        <p><a href="../index.php">Back to sign-in</a></p>
+    </main>
+</body>
+</html>
+HTML;
+    exit;
+}
 
 unset($_SESSION['login_error'], $_SESSION['reset_error']);
 
-if (isset($_GET['token'])) {
+if ($isPasswordReset) {
     rate_limit_reset_token(false);
     $token = $_GET['token'];
     $password = $_POST['password'] ?? '';

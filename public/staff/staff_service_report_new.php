@@ -953,7 +953,7 @@ try {
                                     </div>
                                 </div>
 
-                                <!-- Second Row: Dealer, DOP, Date Pulled-Out -->
+                                <!-- Second Row: Dealer, DOP, Date of Status -->
                                 <div class="row mb-2">
                                     <div class="col-md-3">
                                         <label>Dealer</label>
@@ -962,6 +962,10 @@ try {
                                     <div class="col-md-3">
                                         <label>Date of Purchase</label>
                                         <input type="date" class="form-control" name="dop">
+                                    </div>
+                                    <div class="col-md-3 offset-md-3">
+                                        <label>Date of Status</label>
+                                        <input type="date" class="form-control" name="date_of_status" id="date-of-status">
                                     </div>
                                 </div>
                                 <div class="row mb-2">
@@ -1223,7 +1227,7 @@ try {
                                     <th>Appliance</th>
                                     <th>Service Type</th>
                                     <th>Date In</th>
-                                    <th>Date Released Out</th>
+                                    <th>Date of Status</th>
                                     <th>Status</th>
                                     <th>Why Status</th>
                                     <th>Actions</th>
@@ -2488,11 +2492,10 @@ try {
             const status = $(this).val();
             updateStatusProgress(status);
             
-            // Auto-fill date_pulled_out when status changes to 'Completed'
-            if (status === 'Completed') {
+            // Auto-fill Date of Status when the form status changes to 'Completed'.
+            if (status === 'Completed' && this.id === 'create_status') {
                 const today = new Date().toISOString().split('T')[0];
-                // Note: Date input field has been removed from form, but auto-fill logic preserved
-                // for potential future use or if field is restored
+                $('#date-of-status').val(today);
             }
         });
 
@@ -2585,6 +2588,7 @@ try {
             payload.status = $('#create_status').val() || $('select[name="status"]').first().val();
             payload.dealer = $('input[name="dealer"]').val() || '';
             payload.dop = $('input[name="dop"]').val() || null;
+            payload.date_of_status = $('#date-of-status').val() || null;
             payload.findings = $('input[name="findings"]').val() || '';
             payload.remarks = $('input[name="remarks"]').val() || '';
             payload.location = [];
@@ -2785,6 +2789,7 @@ try {
                             
                             $('input[name="dealer"]').val(report.dealer || '');
                             $('input[name="dop"]').val(report.dop || '');
+                            $('#date-of-status').val(report.date_of_status || '');
                             $('input[name="findings"]').val(report.findings || '');
                             $('input[name="remarks"]').val(report.remarks || '');
                             console.log('Basic fields populated');
@@ -3102,7 +3107,7 @@ try {
             reports.forEach(function(report) {
                 const serviceTypes = Array.isArray(report.service_types) ? report.service_types.join(', ') : (report.service_types || 'N/A');
                 const dateIn = report.date_in ? new Date(report.date_in).toLocaleDateString() : 'N/A';
-                const dateReleasedOut = report.date_pulled_out ? new Date(report.date_pulled_out).toLocaleDateString() : '';
+                const dateOfStatus = report.date_of_status ? new Date(report.date_of_status).toLocaleDateString() : '';
                 
                 // Map numeric status codes to text (for legacy data compatibility)
                 let statusText = report.status;
@@ -3155,7 +3160,7 @@ try {
                         <td>${escHtml(report.appliance_name || '')}</td>
                         <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
-                        <td>${dateReleasedOut}</td>
+                        <td>${dateOfStatus}</td>
                         <td>${statusBadge}</td>
                         <td>${escHtml(report.why_status || 'N/A')}</td>
                         <td class="actions-col">

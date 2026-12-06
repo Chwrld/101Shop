@@ -1083,7 +1083,7 @@ $userSession = $auth->requireAuth('admin');
                                             </div>
                                         </div>
 
-                                        <!-- Second Row: Dealer, DOP, Date Pulled-Out, Service Type -->
+                                        <!-- Second Row: Dealer, DOP, Date of Status -->
                                         <div class="row mb-2">
                                             <div class="col-md-3">
                                                 <label>Dealer</label>
@@ -1092,6 +1092,10 @@ $userSession = $auth->requireAuth('admin');
                                             <div class="col-md-3">
                                                 <label>Date of Purchase</label>
                                                 <input type="date" class="form-control" name="dop">
+                                            </div>
+                                            <div class="col-md-3 offset-md-3">
+                                                <label>Date of Status</label>
+                                                <input type="date" class="form-control" name="date_of_status" id="date-of-status">
                                             </div>
                                         </div>
                                         <div class="row mb-2 align-items-start">
@@ -1375,7 +1379,7 @@ $userSession = $auth->requireAuth('admin');
                                                 <th>Appliance</th>
                                                 <th>Service Type</th>
                                                 <th>Date In</th>
-                                                <th>Date Released Out</th>
+                                                <th>Date of Status</th>
                                                 <th>Status</th>
                                                 <th>Why Status</th>
                                                 <th>Total</th>
@@ -1507,24 +1511,18 @@ $userSession = $auth->requireAuth('admin');
                 deleteReport(reportId);
             });
 
-            // Auto-fill date_pulled_out when status changes to "Completed"
+            // Auto-fill Date of Status when status changes to "Completed"
             $(document).on('change', '#status-select, #edit_status', function() {
                 const $statusSelect = $(this);
                 const selectedStatus = $statusSelect.val();
                 
-                // Determine which date_pulled_out field to fill based on which status select changed
-                let $datePulledOutField;
-                if ($statusSelect.attr('id') === 'status-select') {
-                    $datePulledOutField = $('input[name="date_pulled_out"]').not('#edit_date_pulled_out');
-                } else {
-                    $datePulledOutField = $('#edit_date_pulled_out');
-                }
+                const isMainForm = $statusSelect.attr('id') === 'status-select';
+                const $dateField = isMainForm ? $('#date-of-status') : $('#edit_date_pulled_out');
                 
                 if (selectedStatus === 'Completed') {
-                    // Auto-fill with today's date
                     const today = new Date().toISOString().split('T')[0];
-                    $datePulledOutField.val(today);
-                    console.log('Auto-filled date_pulled_out with today\'s date:', today);
+                    $dateField.val(today);
+                    console.log(isMainForm ? 'Auto-filled Date of Status with today\'s date:' : 'Auto-filled date_pulled_out with today\'s date:', today);
                 } else {
                     // Do not clear the date if status is changed away from Completed
                     console.log('Status changed to:', selectedStatus);
@@ -2015,13 +2013,6 @@ $userSession = $auth->requireAuth('admin');
                 const status = $(this).val();
                 updateStatusProgress(status);
                 
-                // Auto-fill date_pulled_out when status changes to 'Completed'
-                if (status === 'Completed') {
-                    const today = new Date().toISOString().split('T')[0];
-                    // Note: Date input field has been removed from form, but auto-fill logic preserved
-                    // for potential future use or if field is restored
-                }
-                
                 const reportId = $('#report_id').val();
                 if (reportId) {
                     updateSubmitButton(status, reportId);
@@ -2153,7 +2144,7 @@ $userSession = $auth->requireAuth('admin');
                 }
             } catch (error) {
                 console.error(`${action} Error: `, error);
-                const message = error.responseJSON?.message || error.responseText || error.statusText || 'API request failed';
+                const message = error.responseJSON?.message || error.responseText || error.statusText || error.message || 'API request failed';
                 throw new Error(message);
             }
         }
@@ -2352,8 +2343,10 @@ $userSession = $auth->requireAuth('admin');
             // Add optional date fields only if provided (prevent sending empty/null keys)
             const dopVal = formatDateForPHP($('input[name="dop"]').val());
             const datePulledVal = formatDateForPHP($('input[name="date_pulled_out"]').val());
+            const dateOfStatusVal = formatDateForPHP($('#date-of-status').val());
             if (dopVal) formData.dop = dopVal;
             if (datePulledVal) formData.date_pulled_out = datePulledVal;
+            formData.date_of_status = dateOfStatusVal || null;
             
             console.log('Admin form data before sending:', formData);
             
@@ -2832,6 +2825,7 @@ $userSession = $auth->requireAuth('admin');
                 $('input[name="dealer"]').val(report.dealer || '');
                 $('input[name="dop"]').val(report.dop || '');
                 $('input[name="date_pulled_out"]').val(report.date_pulled_out || '');
+                $('#date-of-status').val(report.date_of_status || '');
                 $('input[name="findings"]').val(report.findings || '');
                 $('input[name="remarks"]').val(report.remarks || '');
                 $('textarea[name="complaint"]').val(report.complaint || '');
@@ -3230,7 +3224,7 @@ $userSession = $auth->requireAuth('admin');
                 }
 
                 const dateIn = report.date_in ? new Date(report.date_in).toLocaleDateString() : 'N/A';
-                const dateReleasedOut = report.date_pulled_out ? new Date(report.date_pulled_out).toLocaleDateString() : '';
+                const dateOfStatus = report.date_of_status ? new Date(report.date_of_status).toLocaleDateString() : '';
                 
                 // Map numeric status codes to text (for legacy data compatibility)
                 let statusText = report.status;
@@ -3278,7 +3272,7 @@ $userSession = $auth->requireAuth('admin');
                         <td>${escHtml(report.appliance_name)}</td>
                         <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
-                        <td>${dateReleasedOut}</td>
+                        <td>${dateOfStatus}</td>
                         <td>${statusBadge}</td>
                         <td>${escHtml(report.why_status || 'N/A')}</td>
                         <td>${totalAmount.toFixed(2)}</td>

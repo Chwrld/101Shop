@@ -5,6 +5,7 @@ class Service_report {
     public $customer_name = '';
     public $appliance_name = '';
     public $date_in = null; // DateTime or null
+    public $date_of_status = null; // DateTime or null
     public $status = '';
     public $dealer = '';
     public $dop = null; // DateTime or null
@@ -359,8 +360,8 @@ class ServiceHandler {
 
             $stmt = $this->conn->prepare("
                 INSERT INTO {$this->servicereport_table} 
-                (customer_name, appliance_name, date_in, status, dealer, dop, date_pulled_out, findings, remarks, location)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (customer_name, appliance_name, date_in, status, dealer, dop, date_pulled_out, date_of_status, findings, remarks, location)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
 
             $customer_name = $report->customer_name;
@@ -370,6 +371,7 @@ class ServiceHandler {
             $dealer = $report->dealer ? $report->dealer : null;
             $dop = $report->dop ? $report->dop->format('Y-m-d') : null;
             $datePullOut = $report->date_pulled_out ? $report->date_pulled_out->format('Y-m-d') : null;
+            $dateOfStatus = $report->date_of_status ? $report->date_of_status->format('Y-m-d') : null;
             $findings = $report->findings ? $report->findings : null;
             $remarks = $report->remarks ? $report->remarks : null;
             $locationJson = json_encode($report->location);
@@ -381,13 +383,13 @@ class ServiceHandler {
             error_log("  status: " . ($status ?? 'null'));
             error_log("  dealer: " . ($dealer ?? 'null'));
             error_log("  dop: " . ($dop ?? 'null'));
-            error_log("  datePullOut: " . ($datePullOut ?? 'null'));
+            error_log("  date_of_status: " . ($dateOfStatus ?? 'null'));
             error_log("  findings: " . ($findings ?? 'null'));
             error_log("  remarks: " . ($remarks ?? 'null'));
             error_log("  location: " . $locationJson);
 
             $stmt->bind_param(
-                "ssssssssss",
+                "sssssssssss",
                 $customer_name,
                 $appliance_name,
                 $dateIn,
@@ -395,6 +397,7 @@ class ServiceHandler {
                 $dealer,
                 $dop,
                 $datePullOut,
+                $dateOfStatus,
                 $findings,
                 $remarks,
                 $locationJson
@@ -811,7 +814,7 @@ class ServiceHandler {
             $stmt = $this->conn->prepare("
                 UPDATE {$this->servicereport_table}
                 SET customer_name = ?, appliance_name = ?, date_in = ?, status = ?,
-                dealer = ?, dop = ?, date_pulled_out = ?, findings = ?, remarks = ?, location = ?
+                dealer = ?, dop = ?, date_pulled_out = ?, date_of_status = ?, findings = ?, remarks = ?, location = ?
                  WHERE report_id = ?
             ");
             $customer_name = $report->customer_name ? $report->customer_name : null;
@@ -821,12 +824,13 @@ class ServiceHandler {
             $dealer = $report->dealer ? $report->dealer : null;
             $dop = $report->dop ? $report->dop->format('Y-m-d') : null;
             $datePullOut = $report->date_pulled_out ? $report->date_pulled_out->format('Y-m-d') : null;
+            $dateOfStatus = $report->date_of_status ? $report->date_of_status->format('Y-m-d') : null;
             $findings = $report->findings ? $report->findings : null;
             $remarks = $report->remarks ? $report->remarks : null;
             $locationJson = json_encode($report->location);
 
             $stmt->bind_param(
-                "ssssssssssi",
+                "sssssssssssi",
                 $customer_name,
                 $appliance_name,
                 $dateIn,
@@ -834,6 +838,7 @@ class ServiceHandler {
                 $dealer,
                 $dop,
                 $datePullOut,
+                $dateOfStatus,
                 $findings,
                 $remarks,
                 $locationJson,

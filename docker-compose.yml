@@ -6,7 +6,7 @@ services:
     build: .
     container_name: repair-system-web
     ports:
-      - "8080:80"
+      - "8082:80"
     volumes:
       - .:/var/www/html
     environment:

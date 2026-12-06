@@ -732,10 +732,28 @@ class ServiceHandler {
     public function getAll($limit = 100, $offset = 0) {
         try {
             error_log("ServiceHandler::getAll - Starting query with limit=$limit, offset=$offset");
-            
+
+            $whyStatusSelect = 'NULL AS why_status';
+            $commentsTable = $this->conn->query("SHOW TABLES LIKE 'service_progress_comments'");
+            if ($commentsTable === false) {
+                throw new RuntimeException('Unable to check service progress comments table: ' . $this->conn->error);
+            }
+            if ($commentsTable->num_rows > 0) {
+                $whyStatusSelect = "(
+                    SELECT spc.comment_text
+                    FROM service_progress_comments spc
+                    WHERE spc.report_id = sr.report_id
+                      AND spc.progress_key = 'pending'
+                    ORDER BY spc.created_at DESC, spc.id DESC
+                    LIMIT 1
+                ) AS why_status";
+            }
+            $commentsTable->free();
+
             $stmt = $this->conn->prepare("
-                SELECT sr.*, 
-                sd.service_types, sd.total_amount
+                SELECT sr.*,
+                sd.service_types, sd.total_amount,
+                $whyStatusSelect
                 FROM {$this->servicereport_table} sr 
                 LEFT JOIN {$this->servicedetail_table} sd ON sr.report_id = sd.report_id
                 ORDER BY sr.report_id DESC

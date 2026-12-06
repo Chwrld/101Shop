@@ -15,6 +15,9 @@ $totalCustomers = 0;
 $totalAmount = 0;
 $totalServices = 0;
 $totalTechnicians = 0;
+$forServiceCount = 0;
+$pendingCount = 0;
+$completedCount = 0;
 $monthlyData = [];
 $serviceBreakdown = [];
 $recentActivities = [];
@@ -35,16 +38,14 @@ try {
     $totalServices = $transactionHandler->getTotalServices();
     $totalTechnicians = $staffsHandler->getTotalTechnicians();
 
-    // Fetch weekly data
-    $weeklyIncome = $transactionHandler->getWeeklyIncome();
-    $weeklyServices = $transactionHandler->getWeeklyServices();
-    $weeklyCustomers = $transactionHandler->getWeeklyCustomers();
-
     // Fetch monthly trends
     $monthlyData = $transactionHandler->getMonthlyTransactions(6);
 
     // Fetch service breakdowns
     $serviceStatusBreakdown = $transactionHandler->getServiceStatusBreakdown();
+    $forServiceCount = $serviceStatusBreakdown['For Service'] ?? 0;
+    $pendingCount = $serviceStatusBreakdown['Pending'] ?? 0;
+    $completedCount = $serviceStatusBreakdown['Completed'] ?? 0;
     $serviceTypeBreakdown = $transactionHandler->getServiceTypeBreakdown();
 
     // Fetch top performing staff
@@ -162,6 +163,22 @@ try {
             margin: 8px 0;
             color: #2c3e50;
             text-align: left;
+        }
+
+        .metric-card-link {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .metric-card-link:hover,
+        .metric-card-link:focus {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .metric-card-link:focus-visible {
+            outline: 3px solid #007bff;
+            outline-offset: 3px;
         }
 
         .card-icon {
@@ -660,38 +677,38 @@ try {
 
                 <!-- Main Dashboard Layout -->
                 <div class="dashboard-grid">
-                    <!-- Weekly Customers Card -->
-                    <div class="card-box metric-card div14">
+                    <!-- For Service Card -->
+                    <a class="card-box metric-card metric-card-link div14" href="service_report_admin_v2.php?status=For%20Service" aria-label="View all For Service reports">
                         <div class="icon-square customers">
                             <span class="material-icons card-icon">groups</span>
                         </div>
                         <div class="card-content">
-                            <h5>Weekly Customers</h5>
-                            <h2><?php echo $weeklyCustomers; ?></h2>
+                            <h5>For Service</h5>
+                            <h2><?php echo $forServiceCount; ?></h2>
                         </div>
-                    </div>
+                    </a>
 
-                    <!-- Weekly Service Income Card -->
-                    <div class="card-box metric-card div7">
+                    <!-- Pending Services Card -->
+                    <a class="card-box metric-card metric-card-link div7" href="service_report_admin_v2.php?status=Pending" aria-label="View all Pending reports">
                         <div class="icon-square income">
                             <span class="material-icons card-icon">payments</span>
                         </div>
                         <div class="card-content">
-                            <h5>Weekly Service Income</h5>
-                            <h2>₱<?php echo number_format($weeklyIncome, 2); ?></h2>
+                            <h5>Pendings</h5>
+                            <h2><?php echo $pendingCount; ?></h2>
                         </div>
-                    </div>
+                    </a>
 
-                    <!-- Weekly Total Services Card -->
-                    <div class="card-box metric-card div15">
+                    <!-- Completed Services Card -->
+                    <a class="card-box metric-card metric-card-link div15" href="service_report_admin_v2.php?status=Completed" aria-label="View all Completed reports">
                         <div class="icon-square services">
                             <span class="material-icons card-icon">build_circle</span>
                         </div>
                         <div class="card-content">
-                            <h5>Weekly Total Services</h5>
-                            <h2><?php echo $weeklyServices; ?></h2>
+                            <h5>Completed</h5>
+                            <h2><?php echo $completedCount; ?></h2>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Popular Service Types -->
                     <div class="card-box div2">
@@ -1097,20 +1114,21 @@ try {
 
         function updateDashboardUI(data) {
             try {
-                // Update weekly cards
-                const weeklyCustomersCard = document.querySelector('.div14 h2');
-                if (weeklyCustomersCard && data.weeklyCustomers !== undefined) {
-                    weeklyCustomersCard.textContent = data.weeklyCustomers;
+                // Update service status cards
+                const forServiceCard = document.querySelector('.div14 h2');
+                const statusCounts = data.serviceStatusBreakdown || {};
+                if (forServiceCard) {
+                    forServiceCard.textContent = statusCounts['For Service'] || 0;
                 }
 
-                const weeklyIncomeCard = document.querySelector('.div7 h2');
-                if (weeklyIncomeCard && data.weeklyIncome !== undefined) {
-                    weeklyIncomeCard.textContent = '₱' + parseFloat(data.weeklyIncome).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                const pendingCard = document.querySelector('.div7 h2');
+                if (pendingCard) {
+                    pendingCard.textContent = statusCounts.Pending || 0;
                 }
 
-                const weeklyServicesCard = document.querySelector('.div15 h2');
-                if (weeklyServicesCard && data.weeklyServices !== undefined) {
-                    weeklyServicesCard.textContent = data.weeklyServices;
+                const completedCard = document.querySelector('.div15 h2');
+                if (completedCard) {
+                    completedCard.textContent = statusCounts.Completed || 0;
                 }
 
                 // Update Service Performance Overview chart with latest monthlyData

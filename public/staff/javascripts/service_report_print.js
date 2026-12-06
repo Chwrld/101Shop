@@ -81,6 +81,8 @@ function serviceReportCopy(report) {
     if (!Array.isArray(location)) location = [];
     var inShop = location.indexOf('shop') !== -1;
     var inField = location.indexOf('field') !== -1;
+    var inWarranty = location.indexOf('in_wty') !== -1;
+    var outWarranty = location.indexOf('out_wty') !== -1;
 
     var parts = r.parts || r.Parts || [];
     if (!Array.isArray(parts)) parts = [];
@@ -174,7 +176,7 @@ function serviceReportCopy(report) {
 
         // SHOP / FIELD / IN WTY / OUT WTY  +  PRODUCT, MODEL NO.
         '<tr><td colspan="6" rowspan="2" style="' + NB + 'vertical-align:middle;white-space:nowrap;padding:0 4px;">' +
-        srCheckBox('SHOP', inShop) + srCheckBox('FIELD', inField) + srCheckBox('IN WTY', false, SR_GREEN) + srCheckBox('OUT WTY', false, SR_RED) +
+        srCheckBox('SHOP', inShop) + srCheckBox('FIELD', inField) + srCheckBox('IN WTY', inWarranty, SR_GREEN) + srCheckBox('OUT WTY', outWarranty, SR_RED) +
         '</td>' + infoRow('PRODUCT', product) + '</tr>' +
         '<tr>' + infoRow('MODEL NO.', modelNo) + '</tr>' +
 

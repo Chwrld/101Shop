@@ -3382,7 +3382,7 @@ $userSession = $auth->requireAuth('admin');
                         const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
                         reportStatus = statusMap[String(reportStatus)] || reportStatus;
                     }
-                    return reportStatus === status;
+                    return reportStatus === status || (status === 'Pending' && reportStatus === 'Under Repair');
                 }) : [];
             }
             renderServiceReportsRows(window.currentServiceReports);

@@ -189,16 +189,16 @@ $userSession = $auth->requireAuth('admin');
                     /* Keep both copies on a single Letter page (page height minus margins) */
                     #print-report-body img {
                         display: block !important;
-                        width: auto !important;
+                        width: 100% !important;
                         max-width: 100% !important;
-                        max-height: 10.3in !important;
+                        max-height: 9.75in !important;
                         margin: 0 auto !important;
                         page-break-inside: avoid !important;
                     }
 
                     @page {
                         size: 8.5in 11in;
-                        margin: 0.3in;
+                        margin: 1in 1in 0.25in 0.5in;
                     }
                 }
 
@@ -3939,7 +3939,7 @@ $userSession = $auth->requireAuth('admin');
                 tempContainer.style.top = '-9999px';
                 tempContainer.style.width = '900px';
                 tempContainer.style.background = '#ffffff';
-                tempContainer.style.padding = '25px';
+                tempContainer.style.padding = '0';
                 tempContainer.style.fontSize = '13px';
                 tempContainer.style.lineHeight = '1.8';
                 tempContainer.style.fontFamily = 'Arial, sans-serif';

@@ -15,7 +15,7 @@ var SR_BLUE = '#1f4aa8';
 var SR_RED = '#d71920';
 var SR_GREEN = '#00a651';
 
-var CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;';
+var CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;overflow-wrap:anywhere;word-break:break-word;';
 var LBL = CELL + 'font-weight:bold;';
 
 // Some stored values were HTML-escaped more than once (e.g. "&amp;amp;#039;"), so decode before escaping.
@@ -122,7 +122,7 @@ function serviceReportCopy(report) {
 
     // right column: label / value rows aligned with the left column
     function infoRow(label, value) {
-        return '<td style="' + LBL + '">' + label + '</td><td style="' + CELL + '">' + value + '</td>';
+        return '<td style="' + LBL + '">' + label + '</td><td style="' + CELL + 'word-break:break-all;">' + value + '</td>';
     }
     function chargeRow(label, value, bold, last) {
         var fw = (bold ? 'font-weight:bold;' : '') + 'height:30px;';

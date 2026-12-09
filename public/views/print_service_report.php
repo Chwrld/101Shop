@@ -41,11 +41,11 @@ $reportIdEsc = htmlspecialchars((string)$data['report_id'], ENT_QUOTES, 'UTF-8')
   body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 12px; font-size: 12px; }
   .no-print { margin-bottom: 10px; }
   .print-section { width: 900px; max-width: 100%; margin: 0 auto; }
-  @page { size: 8.5in 11in; margin: 0.3in; }
+  @page { size: 8.5in 11in; margin: 1in 1in 0.25in 0.5in; }
   @media print {
     body { padding: 0; }
     .no-print { display: none !important; }
-    .print-section { width: 900px; max-width: none; zoom: 0.76; }
+    .print-section { width: 7in; max-width: none; }
   }
 </style>
 </head>

@@ -14,7 +14,7 @@ $userSession = $auth->requireAuth('admin');
     <title>Admin - Service Report</title>
     <link rel="shortcut Icon" href="../img/Repair.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/bootstrap.min.css">
-    <link rel="stylesheet" href="../css/custom.css">
+    <link rel="stylesheet" href="../css/custom.css?v=<?= filemtime(__DIR__ . '/../css/custom.css') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -1203,7 +1203,7 @@ $userSession = $auth->requireAuth('admin');
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="../staff/javascripts/service_report_print.js"></script>
-    <script src="../js/service-report-list.js"></script>
+    <script src="../js/service-report-list.js?v=<?= filemtime(__DIR__ . '/../js/service-report-list.js') ?>"></script>
 
     <script type="text/javascript">
         const API_BASE_URL = '../backend/api/';

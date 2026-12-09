@@ -466,8 +466,9 @@ input[type="search"] {
   }
 
   #serviceReportListModal .modal-content {
-    max-height: calc(100vh - 1rem);
-    max-height: calc(100dvh - 1rem);
+    height: calc(100vh - 1rem);
+    height: calc(100dvh - 1rem);
+    max-height: 44rem;
     overflow: hidden;
   }
 
@@ -484,6 +485,7 @@ input[type="search"] {
   }
 
   #serviceReportListModal .paginated-table-scroll {
+    flex: 1 1 0;
     max-height: none;
     min-height: 0;
   }
@@ -500,8 +502,8 @@ input[type="search"] {
 
 @media screen and (min-width: 576px) {
   #serviceReportListModal .modal-content {
-    max-height: calc(100vh - 3.5rem);
-    max-height: calc(100dvh - 3.5rem);
+    height: calc(100vh - 3.5rem);
+    height: calc(100dvh - 3.5rem);
   }
 }
 

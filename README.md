@@ -5,7 +5,8 @@ A web-based repair service management system with comprehensive user management 
 ## Local Development with Docker
 
 Install Docker with the Compose plugin and start Docker Desktop or the Docker
-daemon. On Windows, use PowerShell for setup and Git Bash for the smoke tests.
+daemon. On Windows, the standard setup works in PowerShell or Git Bash/UCRT64.
+Use PowerShell for the flat-stack setup and Git Bash for the smoke tests.
 Both Docker workflows run PHP and MySQL in containers. You can leave Laragon
 stopped and skip installing PHP or MySQL on Windows.
 If you already have a checkout, skip the clone and run the remaining commands
@@ -18,15 +19,34 @@ cd 101Shop
 
 ### 1. Install dependencies and start the app
 
+In PowerShell, macOS, or Linux, install the Composer dependencies with this command.
+
 ```sh
 docker run --rm --mount "type=bind,source=$PWD,target=/app" --workdir /app composer:2 install --no-interaction
+```
+
+In Git Bash or UCRT64 on Windows, use the command below. `pwd -W` supplies the
+Windows path to your checkout, and `MSYS2_ARG_CONV_EXCL='*'` disables shell path
+conversion for this command so Docker receives `/app` as the container path.
+[Docker troubleshooting guide](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/) ·
+[MSYS2 path conversion](https://www.msys2.org/docs/filesystem-paths/)
+
+```bash
+MSYS2_ARG_CONV_EXCL='*' docker run --rm \
+  --mount "type=bind,source=$(pwd -W),target=/app" \
+  --workdir /app composer:2 install --no-interaction
+```
+
+Once Composer finishes, start the app and MySQL.
+
+```sh
 docker compose up -d --build web mysql
 docker compose ps
 ```
 
-Compose mounts your checkout into the web container, so the first command
-installs `vendor/` into the checkout and creates a local mail configuration
-from the example when needed. PHP file edits take effect without rebuilding.
+Composer installs `vendor/` into your checkout and creates a local mail
+configuration from the example when needed. Compose mounts your checkout into
+the web container, so PHP file edits take effect without rebuilding.
 If you already have `app/config/database.local.php` from a host PHP setup,
 move it aside or update it for Docker. It overrides the Compose database
 settings, which use the host `mysql` and port `3306` inside the network.

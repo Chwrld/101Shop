@@ -89,7 +89,6 @@ $userSession = $auth->requireAuth('admin');
                         color: #000000 !important;
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
-                        color-adjust: exact !important;
                     }
                     
                     /* Force ALL text to be pure black - not gray */
@@ -97,7 +96,6 @@ $userSession = $auth->requireAuth('admin');
                     #print-report-body * {
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
-                        color-adjust: exact !important;
                         color: #000000 !important;
                         opacity: 1 !important;
                         visibility: visible !important;
@@ -210,236 +208,6 @@ $userSession = $auth->requireAuth('admin');
             background: transparent;
         }
 
-        // Render staff suggestions for a given input (native, clickable list)
-        function renderStaffSuggestions($input, filterText) {
-            const inputId = $input.attr('id');
-            if (!inputId) return;
-            const selectId = $input.data('target') ? $($input.data('target')).attr('id') : (inputId.replace('-input', '-select'));
-            try {
-                console.debug && console.debug('renderStaffSuggestions called for', inputId, '->', selectId, 'filter="' + (filterText || '') + '"');
-            } catch (e) { }
-            const suggestionsId = `${inputId}-suggestions`;
-            const $suggestions = $(`#${suggestionsId}`);
-            if (!$suggestions.length) return;
-
-            const list = (window.staffLists && window.staffLists[selectId]) ? window.staffLists[selectId] : [];
-            const text = (filterText || '').toLowerCase().trim();
-
-            try {
-                console.debug && console.debug('staff list length for', selectId, '=', (list && list.length) || 0);
-            } catch (e) { }
-
-            let matches = [];
-            if (!text) {
-                matches = list.slice(0, 20);
-            } else {
-                // start-with first
-                matches = list.filter(s => s.text && s.text.toLowerCase().startsWith(text));
-                if (matches.length === 0) {
-                    matches = list.filter(s => s.text && s.text.toLowerCase().includes(text));
-                }
-                matches = matches.slice(0, 20);
-            }
-
-            if (!matches || matches.length === 0) {
-                try {
-                    console.debug && console.debug('renderStaffSuggestions - no matches for', text, 'in', selectId);
-                } catch (e) { }
-                $suggestions.hide();
-                return;
-            }
-
-            $suggestions.empty();
-            matches.forEach(s => {
-                const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(s.text)}</button>`);
-                $item.data('id', s.id);
-                $item.data('text', s.text);
-                $item.on('click', function() {
-                    setStaffFromSuggestion(s.id, s.text, `#${inputId}`, `#${selectId}`);
-                });
-                $suggestions.append($item);
-            });
-
-            // position and size
-            const $wrapper = $input.parent();
-            const width = $wrapper.length ? $wrapper.innerWidth() : $input.outerWidth();
-            $suggestions.css({
-                display: 'block',
-                width: width + 'px'
-            });
-        }
-
-        function setStaffFromSuggestion(id, text, inputSelector, selectSelector) {
-            const $input = $(inputSelector);
-            const $select = $(selectSelector);
-            if ($input.length) $input.val(text);
-            if ($select.length) {
-                let $opt = $select.find(`option[value="${id}"]`);
-                if ($opt.length === 0) {
-                    $opt = $(`<option></option>`).val(id).text(text);
-                    $select.append($opt);
-                }
-                $select.val(id).trigger('change');
-            }
-            const suggestionsId = `${$input.attr('id')}-suggestions`;
-            $(`#${suggestionsId}`).hide();
-        }
-
-                // Reusable searchable input initializer
-                // inputSelector: jQuery selector for the visible input
-                // getItemsFn: function that returns array of items {id, text} or array of strings
-                // options: { selectSelector: '#hidden-select', maxItems: 20 }
-                function createSearchableInput(inputSelector, getItemsFn, options = {}) {
-                    const $input = $(inputSelector);
-                    if (!$input.length) return;
-
-                    const inputId = $input.attr('id');
-                    const suggestionsId = `${inputId}-suggestions`;
-                    const $parent = $input.parent();
-
-                    // ensure parent positioned so absolute suggestions position correctly
-                    if ($parent.length && $parent.css('position') === 'static') {
-                        $parent.css('position', 'relative');
-                    }
-
-                    // create suggestions container if missing
-                    if ($parent.length && $(`#${suggestionsId}`).length === 0) {
-                        $parent.append(`<div id="${suggestionsId}" class="staff-suggestions list-group" style="display:none; max-height:220px; overflow-y:auto; position:absolute; left:0; top:calc(100% + 6px); z-index:2000; width:100%;"></div>`);
-                    }
-
-                    const $suggestions = $(`#${suggestionsId}`);
-                    const selectSelector = options.selectSelector || $input.data('target') || null;
-                    const maxItems = options.maxItems || 1000;
-
-                    // If the staff list is loaded later, re-render suggestions when available
-                    $(document).off(`staffListLoaded.${inputId}`).on(`staffListLoaded.${inputId}`, function(e, loadedSelectId, loadedArray) {
-                        try {
-                            const selId = (selectSelector || '').replace('#','');
-                            if (selId && selId === loadedSelectId) {
-                                // if input is focused, show suggestions; otherwise keep list ready
-                                if (document.activeElement && document.activeElement.id === inputId) {
-                                    render($input.val() || '');
-                                }
-                            }
-                        } catch (err) { /* ignore */ }
-                    });
-
-                    function normalize(items) {
-                        if (!items) return [];
-                        return items.map(it => {
-                            if (typeof it === 'string') return { id: null, text: it };
-                            if (it && typeof it === 'object') return { id: it.id || it.value || null, text: it.text || it.name || it.full_name || '' };
-                            return { id: null, text: String(it) };
-                        }).filter(i => i.text && i.text.trim());
-                    }
-
-                    function render(filterText) {
-                        const raw = (typeof getItemsFn === 'function') ? getItemsFn() : (getItemsFn || []);
-                        const list = normalize(raw || []);
-                        const text = (filterText || '').toString().toLowerCase().trim();
-
-                        let matches = [];
-                        if (!text) {
-                            matches = list.slice(0, maxItems);
-                        } else {
-                            // start-with priority
-                            matches = list.filter(i => i.text.toLowerCase().startsWith(text));
-                            if (matches.length === 0) {
-                                matches = list.filter(i => i.text.toLowerCase().includes(text));
-                            }
-                            matches = matches.slice(0, maxItems);
-                        }
-
-                        if (!matches || matches.length === 0) {
-                            $suggestions.hide();
-                            return;
-                        }
-
-                        $suggestions.empty();
-                        matches.forEach(m => {
-                            const $item = $(`<button type="button" class="list-group-item list-group-item-action">${escHtml(m.text)}</button>`);
-                            $item.data('id', m.id);
-                            $item.data('text', m.text);
-                            $item.on('click', function() {
-                                // set visible input
-                                $input.val(m.text);
-                                // sync hidden select if available
-                                if (selectSelector) {
-                                    const $select = $(selectSelector);
-                                    if ($select.length) {
-                                        let $opt = $select.find(`option[value="${m.id}"]`);
-                                        if ($opt.length === 0 && m.id != null) {
-                                            $opt = $(`<option></option>`).val(m.id).text(m.text);
-                                            $select.append($opt);
-                                        }
-                                        if (m.id != null) $select.val(m.id).trigger('change');
-                                        else {
-                                            // if no id, attempt to find option by text and set its value
-                                            const $byText = $select.find('option').filter((i,el) => $(el).text().trim() === m.text.trim());
-                                            if ($byText.length) $select.val($byText.first().val()).trigger('change');
-                                        }
-                                    }
-                                }
-                                $suggestions.hide();
-                            });
-                            $suggestions.append($item);
-                        });
-
-                        // size and show
-                        const wrapperWidth = $parent.length ? $parent.innerWidth() : $input.outerWidth();
-                        $suggestions.css({ display: 'block', width: wrapperWidth + 'px' });
-                    }
-
-                    // events
-                    $input.off('.searchable').on('input.searchable', function() {
-                        render($(this).val() || '');
-                    });
-
-                    // show full list on focus/click
-                    $input.off('.searchable-focus').on('focus.searchable', function() {
-                        render('');
-                    });
-
-                    // keyboard: Enter selects first suggestion
-                    $input.off('.searchable-key').on('keydown.searchable', function(e) {
-                        if (e.key === 'Enter') {
-                            const first = $suggestions.find('.list-group-item').first();
-                            if (first.length) {
-                                e.preventDefault();
-                                first.trigger('click');
-                            }
-                        }
-                    });
-
-                    // hide on blur (allow clicks)
-                    $input.off('.searchable-blur').on('blur.searchable', function() {
-                        setTimeout(() => $suggestions.hide(), 150);
-                    });
-                }
-
-        // Hide staff suggestions on outside click
-        $(document).on('click', function(e) {
-            if (!$(e.target).closest('.staff-input, .staff-suggestions').length) {
-                $('.staff-suggestions').hide();
-            }
-        });
-
-        // Show suggestions when input focused (if user interacted)
-        $(document).on('focus', '.staff-input', function(e) {
-            const $input = $(this);
-            // small delay to allow click events (if any)
-            setTimeout(() => renderStaffSuggestions($input, $input.val() || ''), 50);
-        });
-
-        // Hide suggestions on blur (allow click)
-        $(document).on('blur', '.staff-input', function() {
-            const $input = $(this);
-            setTimeout(() => {
-                const id = $input.attr('id');
-                if (id) $(`#${id}-suggestions`).hide();
-            }, 150);
-        });
-
         /* Removed conflicting print styles - using inline styles instead */
 
         .icon-btn {
@@ -448,8 +216,6 @@ $userSession = $auth->requireAuth('admin');
             border-radius: 8px;
             transition: background 0.2s, border 0.2s, box-shadow 0.2s;
         }
-
-        // Staff inputs use plain dropdown selects; no autocomplete initialization required
 
         /* Keep the print modal visually white on-screen (restore default white background) */
         #printReportModal .modal-content,
@@ -624,23 +390,6 @@ $userSession = $auth->requireAuth('admin');
             margin-bottom: 15px;
         }
 
-        /* Fix modal positioning */
-        #serviceReportListModal .modal-dialog {
-            margin: 1.75rem auto;
-            max-height: 90vh;
-            display: flex;
-            align-items: center;
-        }
-
-        #serviceReportListModal .modal-content {
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        #serviceReportListModal .modal-body {
-            max-height: 70vh;
-            overflow-y: auto;
-        }
         /* Service Report List Modal Header Styles */
         #serviceReportListModal .modal-header {
             background-color: #0066e6 !important;
@@ -1335,17 +1084,17 @@ $userSession = $auth->requireAuth('admin');
                                 </button>
                             </div>
                             <div class="modal-body p-0">
-                                <div class="px-3 py-2 border-bottom">
+                                <div class="service-report-list-filters px-3 py-2 border-bottom">
                                     <div class="row">
-                                            <div class="col-md-6 d-flex align-items-center">
-                                                <div class="input-group input-group-sm me-2" style="min-width: 240px;">
+                                            <div class="col-12 col-lg-6 d-flex flex-wrap align-items-center service-report-list-search">
+                                                <div class="input-group input-group-sm">
                                                     <div class="input-group-prepend">
                                                         <span class="input-group-text" id="serviceReportSearchIcon">🔍</span>
                                                     </div>
                                                     <input type="text" class="form-control form-control-sm" id="service-report-search" placeholder="Search reports by ID, customer, appliance, or type" aria-label="Search reports" aria-describedby="serviceReportSearchIcon" autocomplete="off">
                                                 </div>
                                                 <div>
-                                                    <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px;">
+                                                    <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px; max-width: 100%;">
                                                         <option value="All">All</option>
                                                         <option value="Completed">Completed</option>
                                                         <option value="Pending">Pending</option>
@@ -1356,7 +1105,7 @@ $userSession = $auth->requireAuth('admin');
                                             </div>
                                         </div>
                                 </div>
-                                <div class="table-responsive">
+                                <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Service reports">
                                     <table class="table mb-0" style="font-family: 'Poppins', sans-serif;">
                                         <thead class="thead-light">
                                             <tr>
@@ -1439,12 +1188,14 @@ $userSession = $auth->requireAuth('admin');
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="../staff/javascripts/service_report_print.js"></script>
+    <script src="../js/service-report-list.js"></script>
 
     <script type="text/javascript">
         const API_BASE_URL = '../backend/api/';
         const CUSTOMER_APPLIANCE_API_URL = API_BASE_URL + 'customer_appliance_api.php';
         const PARTS_API_URL = API_BASE_URL + 'parts_api.php';
         const SERVICES_API_URL = API_BASE_URL + 'service_api.php';
+        const serviceReportList = createServiceReportList(renderServiceReportsRows);
         const STAFF_API_URL = API_BASE_URL + 'staff_api.php';
         const SERVICE_PRICE_API_URL = API_BASE_URL + 'service_price_api.php';
 
@@ -1453,7 +1204,7 @@ $userSession = $auth->requireAuth('admin');
             calculateTotals();
 
             // Load service reports on page load to check for pending reports
-            loadServiceReportsOnInit();
+            loadServiceReports();
 
             $(".xp-menubar").on('click', function() {
                 $('#sidebar').toggleClass('active');
@@ -1513,46 +1264,6 @@ $userSession = $auth->requireAuth('admin');
                 }
             });
         });
-
-        // New function to load service reports on page initialization
-        async function loadServiceReportsOnInit() {
-            try {
-                const response = await callServiceAPI('getAll');
-                if (response.success && response.data) {
-                    updateBadgeStatus(response.data);
-                }
-            } catch (error) {
-                console.error("Failed to load service reports on init: ", error);
-            }
-        }
-
-        // Function to update badge status based on reports data
-        function updateBadgeStatus(reports) {
-            let hasPendingReports = false;
-
-            if (reports && reports.length > 0) {
-                reports.forEach(report => {
-                    let status = report.status;
-                    // Map numeric status codes to text
-                    if (typeof status === 'number' || /^\d+$/.test(status)) {
-                        const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
-                        status = statusMap[String(status)] || status;
-                    }
-                    if (status === 'Pending') {
-                        hasPendingReports = true;
-                    }
-                });
-            }
-
-            const $badge = $('#report-badge');
-            if (hasPendingReports) {
-                $badge.show().addClass('blink-badge');
-                console.log('Badge shown - Pending reports found'); // Debug log
-            } else {
-                $badge.hide().removeClass('blink-badge');
-                console.log('Badge hidden - No pending reports'); // Debug log
-            }
-        }
 
         // Status Progress Functions
         function updateStatusProgress(status) {
@@ -2031,20 +1742,6 @@ $userSession = $auth->requireAuth('admin');
 
             $('#serviceReportListModal').on('show.bs.modal', loadServiceReports);
 
-            // Service report list search input
-            $('#service-report-search').on('input', function() {
-                filterServiceReports($(this).val());
-            });
-
-            $('#service-report-filter').on('change', function() {
-                // Re-render based on the selected status filter and current search query
-                const q = $('#service-report-search').val();
-                applyStatusAndSearch();
-                if (q) {
-                    filterServiceReports(q);
-                }
-            });
-
             // Print report button within the list - hide list then load and show print modal
             $(document).on('click', '.print-report', async function(e) {
                 e.preventDefault();
@@ -2069,9 +1766,6 @@ $userSession = $auth->requireAuth('admin');
             $('#serviceReportListModal').on('hidden.bs.modal', function() {
                 $('body').removeClass('modal-open');
                 $('.modal-backdrop').remove();
-                // Clear search input and re-render full list
-                $('#service-report-search').val('');
-                filterServiceReports('');
             });
 
             // Staff input: listen for typing and sync to hidden select
@@ -2372,11 +2066,6 @@ $userSession = $auth->requireAuth('admin');
                     throw new Error(errorMsg);
                 }
                 
-                // Only update cache AFTER successful save
-                if (reportId && typeof updateReportInCache === 'function') {
-                    updateReportInCache(reportId, formData);
-                }
-
                 if(!reportId && (response.data?.report_id || response.data?.ReportID)) {
                     $('#report_id').val(response.data.report_id || response.data.ReportID);
                 }
@@ -2428,8 +2117,7 @@ $userSession = $auth->requireAuth('admin');
                 }
                 
                 // Refresh the service reports list from server to ensure accuracy
-                await loadServiceReportsOnInit();
-                await refreshServiceReports();
+                await serviceReportList(reportId ? undefined : 1);
                 
                 // Trigger dashboard refresh for all open tabs/windows
                 // Method 1: BroadcastChannel (modern browsers, works immediately)
@@ -3177,7 +2865,6 @@ $userSession = $auth->requireAuth('admin');
                 showAlert('success', 'Report deleted successfully');
                 
                 // Refresh badge status after deletion
-                await loadServiceReportsOnInit();
                 await loadServiceReports();
                 
             } catch (error) {
@@ -3189,8 +2876,6 @@ $userSession = $auth->requireAuth('admin');
 
         function renderServiceReportsRows(reports) {
             const $tbody = $('#serviceReportListModal tbody').empty();
-            // store the currently displayed reports in a global variable for search
-            window.currentServiceReports = reports;
             if (!reports || !Array.isArray(reports)) return;
 
             reports.forEach(report => {
@@ -3266,99 +2951,8 @@ $userSession = $auth->requireAuth('admin');
             });
         }
 
-        async function loadServiceReports() {
-            try {
-                showLoading(true, '#serviceReportListModal .modal-body');
-
-                const response = await callServiceAPI('getAll');
-                if (!response.success || !response.data) {
-                    throw new Error(response.message || 'No service reports found');
-                }
-
-                // Store the reports data globally for local filtering/search
-                window.serviceReportsData = response.data;
-                // Render according to the selected status filter (default: All)
-                applyStatusAndSearch();
-                updateBadgeStatus(window.serviceReportsData);
-            } catch (error) {
-                console.error("Failed to load service reports: ", error);
-                showAlert('danger', 'Failed to load service reports: ' + error.message);
-            } finally {
-                showLoading(false, '#serviceReportListModal .modal-body');
-            }
-        }
-
-        // Refresh reports without resetting filters
-        async function refreshServiceReports() {
-            try {
-                const response = await callServiceAPI('getAll');
-                if (!response.success || !response.data) {
-                    console.error('Failed to refresh service reports');
-                    return;
-                }
-
-                // Store the reports data globally
-                window.serviceReportsData = response.data;
-                // Re-apply current filters
-                applyStatusAndSearch();
-                updateBadgeStatus(window.serviceReportsData);
-                console.log('Service reports refreshed successfully');
-            } catch (error) {
-                console.error("Failed to refresh service reports: ", error);
-            }
-        }
-
-        // Optimistically update a report in the local cache
-        function updateReportInCache(reportId, updatedData) {
-            if (!window.serviceReportsData || !Array.isArray(window.serviceReportsData)) return;
-            
-            const index = window.serviceReportsData.findIndex(r => r.report_id == reportId);
-            if (index !== -1) {
-                // Merge updated data with existing report
-                window.serviceReportsData[index] = { ...window.serviceReportsData[index], ...updatedData };
-                console.log('Optimistically updated report in cache:', reportId);
-                
-                // Re-render with current filters
-                applyStatusAndSearch();
-                updateBadgeStatus(window.serviceReportsData);
-            }
-        }
-
-        function filterServiceReports(query) {
-            query = (query || '').toString().toLowerCase().trim();
-            const baseList = Array.isArray(window.currentServiceReports) ? window.currentServiceReports : (Array.isArray(window.serviceReportsData) ? window.serviceReportsData : []);
-            if (!query) {
-                renderServiceReportsRows(baseList);
-                return;
-            }
-
-            const filtered = baseList.filter(report => {
-                const q = query;
-                return (report.report_id && report.report_id.toString().includes(q)) ||
-                    (report.customer_name && report.customer_name.toLowerCase().includes(q)) ||
-                    (report.appliance_name && report.appliance_name.toLowerCase().includes(q)) ||
-                    (report.service_types && (Array.isArray(report.service_types) ? report.service_types.join(', ').toLowerCase().includes(q) : (report.service_types || '').toLowerCase().includes(q)));
-            });
-
-            renderServiceReportsRows(filtered);
-        }
-
-        function applyStatusAndSearch() {
-            const status = $('#service-report-filter').val() || 'All';
-            if (!status || status === 'All') {
-                window.currentServiceReports = Array.isArray(window.serviceReportsData) ? window.serviceReportsData.slice() : [];
-            } else {
-                window.currentServiceReports = Array.isArray(window.serviceReportsData) ? window.serviceReportsData.filter(r => {
-                    let reportStatus = r.status;
-                    // Map numeric status codes to text
-                    if (typeof reportStatus === 'number' || /^\d+$/.test(reportStatus)) {
-                        const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
-                        reportStatus = statusMap[String(reportStatus)] || reportStatus;
-                    }
-                    return reportStatus === status;
-                }) : [];
-            }
-            renderServiceReportsRows(window.currentServiceReports);
+        function loadServiceReports() {
+            return serviceReportList();
         }
 
         function updateSubmitButton(status, reportId = '') {

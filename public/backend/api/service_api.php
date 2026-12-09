@@ -84,6 +84,21 @@ $action = $_GET['action'] ?? '';
 
 try {
     switch ($action) {
+        case 'getReportPage':
+            if ($method !== 'GET') {
+                sendResponse(false, null, 'Method is incorrect', 405);
+            }
+            $page = apiPositiveId($_GET['page'] ?? 1, 'Page');
+            $search = $_GET['search'] ?? '';
+            $status = $_GET['status'] ?? 'All';
+            if ($page > intdiv(PHP_INT_MAX, 25) || !is_string($search) || !is_string($status)
+                || !in_array($status, ['All', 'Completed', 'Pending', 'Under Repair', 'Unrepairable', 'Release Out'], true)) {
+                sendResponse(false, null, 'Invalid report filters', 400);
+            }
+            $result = $serviceHandler->getReportPage($page, trim($search), $status);
+            sendResponse($result['success'], $result['data'], $result['message'], $result['success'] ? 200 : 500);
+            break;
+
         case 'getAll':
             if ($method !== 'GET') {
                 sendResponse(false, null, 'Method is incorrect', 405);

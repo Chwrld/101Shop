@@ -425,7 +425,7 @@ $userSession = $auth->requireAuth('admin');
 
                             <!-- Card Body -->
                             <div class="card-body">
-                                <div class="table-responsive">
+                                <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Transactions">
                                     <table class="table table-striped" id="transactionsTable">
                                         <thead>
                                             <tr>
@@ -445,9 +445,9 @@ $userSession = $auth->requireAuth('admin');
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                                <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                     <div class="text-muted">
-                                        <span id="txPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                        <span id="txPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                     </div>
                                     <nav aria-label="Transactions navigation">
                                         <ul class="pagination pagination-sm mb-0" id="txPagination"></ul>
@@ -475,7 +475,7 @@ $userSession = $auth->requireAuth('admin');
                                 </div>
                             </div>
                             <div class="card-body">
-                                <div class="table-responsive">
+                                <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Archive logs">
                                     <table class="table table-striped" id="logsTable">
                                         <thead>
                                             <tr>
@@ -493,9 +493,9 @@ $userSession = $auth->requireAuth('admin');
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                                <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                     <div class="text-muted">
-                                        <span id="logPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                        <span id="logPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                     </div>
                                     <nav aria-label="Logs navigation">
                                         <ul class="pagination pagination-sm mb-0" id="logPagination"></ul>
@@ -1195,14 +1195,20 @@ $userSession = $auth->requireAuth('admin');
                             const transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
                             allTransactions = transactions; // used by sort/filter/display
                             txCurrentPage = Number(payload.currentPage) || 1;
+                            const totalPages = Number(payload.totalPages) || 0;
+                            const lastPage = Math.max(1, totalPages);
+                            if (txCurrentPage > lastPage) {
+                                loadTransactions(lastPage);
+                                return;
+                            }
                             txPageSize = Number(payload.itemsPerPage) || txPageSize;
                             applySortingAndFiltering();
 
                             // Footer info/pagination
                             const start = (txCurrentPage - 1) * txPageSize + 1;
                             const end = (txCurrentPage - 1) * txPageSize + transactions.length;
-                            updateTxPaginationInfo(payload.totalItems || 0, start, end);
-                            renderTxPagination(payload.totalPages || 1);
+                            updateTxPaginationInfo(payload.totalItems || 0, start, end, totalPages);
+                            renderTxPagination(lastPage);
 
                             if (typeof updateTransactionStats === 'function') {
                                 updateTransactionStats(transactions);
@@ -1301,6 +1307,7 @@ $userSession = $auth->requireAuth('admin');
             // Render transactions to table
             function renderTransactions(transactions) {
                     const $tableBody = $('#transactionsTableBody');
+                    $tableBody.closest('.paginated-table-scroll').scrollTop(0);
                     $tableBody.empty();
                     
                 if (transactions.length === 0) {
@@ -1356,13 +1363,13 @@ $userSession = $auth->requireAuth('admin');
             });
 
             // Server-side search; no DOM-only filter
-            function updateTxPaginationInfo(totalItems, start, end) {
+            function updateTxPaginationInfo(totalItems, start, end, totalPages) {
                 const $info = $('#txPaginationInfo');
                 if (totalItems === 0) {
-                    $info.text('Showing 0 to 0 of 0 entries');
+                    $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
                     return;
                 }
-                $info.text(`Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
+                $info.text(`Page ${txCurrentPage} of ${totalPages} · Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
             }
 
             function renderTxPagination(totalPages) {
@@ -1935,7 +1942,12 @@ $userSession = $auth->requireAuth('admin');
                     const archives = Array.isArray(payload.archives) ? payload.archives : [];
                     
                     logCurrentPage = Number(payload.current_page) || 1;
-                    const totalPages = Number(payload.total_pages) || 1;
+                    const totalPages = Number(payload.total_pages) || 0;
+                    const lastPage = Math.max(1, totalPages);
+                    if (logCurrentPage > lastPage) {
+                        loadArchiveLogs(lastPage);
+                        return;
+                    }
                     const totalItems = Number(payload.total_items) || 0;
                     
                     renderArchiveLogs(archives);
@@ -1943,8 +1955,8 @@ $userSession = $auth->requireAuth('admin');
                     // Update pagination info
                     const start = (logCurrentPage - 1) * logPageSize + 1;
                     const end = (logCurrentPage - 1) * logPageSize + archives.length;
-                    updateLogPaginationInfo(totalItems, start, end);
-                    renderLogPagination(totalPages);
+                    updateLogPaginationInfo(totalItems, start, end, totalPages);
+                    renderLogPagination(lastPage);
                 } else {
                     throw new Error(response.message || 'Failed to load archive logs');
                 }
@@ -1963,6 +1975,7 @@ $userSession = $auth->requireAuth('admin');
     // Render archive logs to table
     function renderArchiveLogs(archives) {
         const $tableBody = $('#logsTableBody');
+        $tableBody.closest('.paginated-table-scroll').scrollTop(0);
         $tableBody.empty();
         
         if (archives.length === 0) {
@@ -2044,13 +2057,13 @@ $userSession = $auth->requireAuth('admin');
     }
 
     // Update log pagination info
-    function updateLogPaginationInfo(totalItems, start, end) {
+    function updateLogPaginationInfo(totalItems, start, end, totalPages) {
         const $info = $('#logPaginationInfo');
         if (totalItems === 0) {
-            $info.text('Showing 0 to 0 of 0 entries');
+            $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
             return;
         }
-        $info.text(`Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
+        $info.text(`Page ${logCurrentPage} of ${totalPages} · Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
     }
 
     // Render log pagination

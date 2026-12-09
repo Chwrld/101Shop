@@ -214,7 +214,7 @@ $userSession = $auth->requireAuth('staff');
 
                     <!-- Card Body -->
                     <div class="card-body">
-                        <div class="table-responsive">
+                        <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Transactions">
                             <table class="table table-striped table-hover" id="transactionsTable">
                                 <thead>
                                     <tr>
@@ -240,9 +240,9 @@ $userSession = $auth->requireAuth('staff');
                         </div>
 
                         <!-- Pagination -->
-                        <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                        <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                             <div class="text-muted">
-                                <span id="paginationInfo">Showing 0 to 0 of 0 entries</span>
+                                <span id="paginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                             </div>
                             <nav aria-label="Transactions navigation">
                                 <ul class="pagination pagination-sm mb-0" id="pagination"></ul>
@@ -406,6 +406,7 @@ $userSession = $auth->requireAuth('staff');
 
         function renderTable(transactions) {
             const tbody = $('#transactionsTableBody');
+            tbody.closest('.paginated-table-scroll').scrollTop(0);
             tbody.empty();
 
             if (transactions.length === 0) {
@@ -414,6 +415,7 @@ $userSession = $auth->requireAuth('staff');
                 return;
             }
 
+            currentPage = Math.min(currentPage, Math.ceil(transactions.length / itemsPerPage));
             const start = (currentPage - 1) * itemsPerPage;
             const end = start + itemsPerPage;
             const pageTransactions = transactions.slice(start, end);
@@ -450,7 +452,7 @@ $userSession = $auth->requireAuth('staff');
             const paginationContainer = $('#pagination');
             paginationContainer.empty();
 
-            $('#paginationInfo').text(`Showing ${total === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to ${Math.min(currentPage * itemsPerPage, total)} of ${total} entries`);
+            $('#paginationInfo').text(`Page ${totalPages ? currentPage : 0} of ${totalPages} · Showing ${total === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to ${Math.min(currentPage * itemsPerPage, total)} of ${total} entries`);
 
             if (totalPages <= 1) return;
 

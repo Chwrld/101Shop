@@ -98,7 +98,7 @@ $userSession = $auth->requireAuth('admin');
                                     </button>
                                 </div>
                             <div class="card-body">
-                                <div class="table-responsive">
+                                <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Service prices">
                                     <table class="table table-striped">
                                         <thead>
                                             <tr>
@@ -112,9 +112,9 @@ $userSession = $auth->requireAuth('admin');
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                                <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                     <div class="text-muted">
-                                        <span id="wsPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                        <span id="wsPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                     </div>
                                     <nav aria-label="Service price navigation">
                                         <ul class="pagination pagination-sm mb-0" id="wsPagination"></ul>
@@ -305,10 +305,16 @@ $userSession = $auth->requireAuth('admin');
                         if (response && response.success && response.data) {
                             const payload = response.data; // {services, currentPage, totalPages, totalItems, itemsPerPage}
                             wsCurrentPage = Number(payload.currentPage) || 1;
+                            const totalPages = Number(payload.totalPages) || 0;
+                            const lastPage = Math.max(1, totalPages);
+                            if (wsCurrentPage > lastPage) {
+                                loadServicePrices(lastPage);
+                                return;
+                            }
                             wsPageSize = Number(payload.itemsPerPage) || wsPageSize;
                             renderServicePrices(payload.services || []);
-                            updateWsPaginationInfo(payload.totalItems || 0, (wsCurrentPage - 1) * wsPageSize + 1, (wsCurrentPage - 1) * wsPageSize + (payload.services ? payload.services.length : 0));
-                            renderWsPagination(payload.totalPages || 1);
+                            updateWsPaginationInfo(payload.totalItems || 0, (wsCurrentPage - 1) * wsPageSize + 1, (wsCurrentPage - 1) * wsPageSize + (payload.services ? payload.services.length : 0), totalPages);
+                            renderWsPagination(lastPage);
                         } else {
                             $('#workServiceTableBody').html(
                                 '<tr><td colspan="3" class="text-center">Error loading service prices</td></tr>'
@@ -326,6 +332,7 @@ $userSession = $auth->requireAuth('admin');
 
             function renderServicePrices(services) {
                 const $tableBody = $('#workServiceTableBody');
+                $tableBody.closest('.paginated-table-scroll').scrollTop(0);
                 $tableBody.empty();
 
                 if (!Array.isArray(services) || services.length === 0) {
@@ -364,13 +371,13 @@ $userSession = $auth->requireAuth('admin');
                 bindServiceEvents();
             }
 
-            function updateWsPaginationInfo(totalItems, start, end) {
+            function updateWsPaginationInfo(totalItems, start, end, totalPages) {
                 const $info = $('#wsPaginationInfo');
                 if (totalItems === 0) {
-                    $info.text('Showing 0 to 0 of 0 entries');
+                    $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
                     return;
                 }
-                $info.text(`Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
+                $info.text(`Page ${wsCurrentPage} of ${totalPages} · Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
             }
 
             function renderWsPagination(totalPages) {

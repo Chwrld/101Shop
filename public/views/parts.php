@@ -103,7 +103,7 @@ $userSession = $auth->requireAuth('admin');
                             </div>
                             <div class="card-body">
                                 <!-- Rest of your content remains the same -->
-                                            <div class="table-responsive">
+                                            <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Parts">
                                                 <table class="table table-striped">
                                                     <thead>
                                                         <tr>
@@ -120,9 +120,9 @@ $userSession = $auth->requireAuth('admin');
                                                     </tbody>
                                              </table>
                                             </div>
-                                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                                <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                     <div class="text-muted">
-                                        <span id="partsPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                        <span id="partsPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                     </div>
                                     <nav aria-label="Parts navigation">
                                         <ul class="pagination pagination-sm mb-0" id="partsPagination"></ul>
@@ -303,11 +303,17 @@ $userSession = $auth->requireAuth('admin');
                         if (response && response.success && response.data) {
                             const payload = response.data; // {parts, currentPage, totalPages, totalItems, itemsPerPage}
                             partsCurrentPage = Number(payload.currentPage) || 1;
+                            const totalPages = Number(payload.totalPages) || 0;
+                            const lastPage = Math.max(1, totalPages);
+                            if (partsCurrentPage > lastPage) {
+                                loadParts(lastPage);
+                                return;
+                            }
                             partsPageSize = Number(payload.itemsPerPage) || partsPageSize;
                             const parts = Array.isArray(payload.parts) ? payload.parts : [];
                             renderParts(parts);
-                            updatePartsPaginationInfo(payload.totalItems || 0, (partsCurrentPage - 1) * partsPageSize + 1, (partsCurrentPage - 1) * partsPageSize + parts.length);
-                            renderPartsPagination(payload.totalPages || 1);
+                            updatePartsPaginationInfo(payload.totalItems || 0, (partsCurrentPage - 1) * partsPageSize + 1, (partsCurrentPage - 1) * partsPageSize + parts.length, totalPages);
+                            renderPartsPagination(lastPage);
                         } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
@@ -327,6 +333,7 @@ $userSession = $auth->requireAuth('admin');
                 console.log("Rendering parts:", parts);
 
                 const $tableBody = $('#partsTableBody');
+                $tableBody.closest('.paginated-table-scroll').scrollTop(0);
                 $tableBody.empty();
 
                 if (!Array.isArray(parts)) {
@@ -369,13 +376,13 @@ $userSession = $auth->requireAuth('admin');
                 }
             }
 
-            function updatePartsPaginationInfo(totalItems, start, end) {
+            function updatePartsPaginationInfo(totalItems, start, end, totalPages) {
                 const $info = $('#partsPaginationInfo');
                 if (totalItems === 0) {
-                    $info.text('Showing 0 to 0 of 0 entries');
+                    $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
                     return;
                 }
-                $info.text(`Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
+                $info.text(`Page ${partsCurrentPage} of ${totalPages} · Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
             }
 
             function renderPartsPagination(totalPages) {

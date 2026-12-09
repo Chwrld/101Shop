@@ -445,6 +445,66 @@ input[type="search"] {
 
 /*--table design start----*/
 
+@media screen {
+  .paginated-table-scroll {
+    max-height: 50vh;
+    max-height: 50dvh;
+    overflow: auto;
+  }
+
+  .table-pagination {
+    gap: 0.5rem;
+  }
+
+  .table-pagination .pagination {
+    flex-wrap: wrap;
+  }
+
+  #serviceReportListModal .modal-dialog {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #serviceReportListModal .modal-content {
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    overflow: hidden;
+  }
+
+  #serviceReportListModal .modal-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  #serviceReportListModal .service-report-list-filters,
+  #serviceReportListModal .table-pagination {
+    flex-shrink: 0;
+  }
+
+  #serviceReportListModal .paginated-table-scroll {
+    max-height: none;
+    min-height: 0;
+  }
+
+  #serviceReportListModal .service-report-list-search {
+    gap: 0.5rem;
+  }
+
+  #serviceReportListModal .service-report-list-search .input-group {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+}
+
+@media screen and (min-width: 576px) {
+  #serviceReportListModal .modal-content {
+    max-height: calc(100vh - 3.5rem);
+    max-height: calc(100dvh - 3.5rem);
+  }
+}
+
 .table-wrapper {
   background-color: #fff;
   /* padding: 20px 25px; */

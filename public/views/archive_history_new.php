@@ -700,7 +700,7 @@ $userSession = $auth->requireAuth('both');
 
                     <!-- Table Section -->
                     <div class="table-container">
-                        <div class="table-responsive">
+                        <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Archive history">
                             <table class="table">
                                 <thead>
                                     <tr>
@@ -721,8 +721,8 @@ $userSession = $auth->requireAuth('both');
                     </div>
 
                     <!-- Pagination -->
-                    <div class="pagination-container">
-                        <div class="pagination-info" id="paginationInfo">
+                    <div class="table-pagination pagination-container">
+                        <div class="pagination-info" id="paginationInfo" role="status">
                             Showing 0 to 0 of 0 entries
                         </div>
                         <nav>
@@ -860,6 +860,13 @@ $userSession = $auth->requireAuth('both');
                 success: function(response) {
                     console.log('Archive data loaded:', response);
                     if (response.success) {
+                        const lastPage = Math.max(1, Number(response.data.total_pages) || 0);
+                        currentPage = Number(response.data.current_page) || currentPage;
+                        if (currentPage > lastPage) {
+                            currentPage = lastPage;
+                            loadArchiveData();
+                            return;
+                        }
                         archiveData = response.data.archives || [];
                         
                         // Extract unique user IDs to fetch their details
@@ -941,6 +948,7 @@ $userSession = $auth->requireAuth('both');
 
         function renderTable(data) {
             const $tbody = $('#archiveTableBody');
+            $tbody.closest('.paginated-table-scroll').scrollTop(0);
             $tbody.empty();
 
             if (!data || data.length === 0) {
@@ -1129,12 +1137,12 @@ $userSession = $auth->requireAuth('both');
             
             $pagination.empty();
 
-            const totalPages = data.total_pages || 1;
+            const totalPages = Number(data.total_pages) || 0;
             const totalItems = data.total_items || 0;
             const start = totalItems > 0 ? ((currentPage - 1) * itemsPerPage) + 1 : 0;
             const end = Math.min(currentPage * itemsPerPage, totalItems);
 
-            $info.html(`Showing <strong>${start}</strong> to <strong>${end}</strong> of <strong>${totalItems}</strong> entries`);
+            $info.html(`Page ${totalPages ? currentPage : 0} of ${totalPages} · Showing <strong>${start}</strong> to <strong>${end}</strong> of <strong>${totalItems}</strong> entries`);
 
             if (totalPages <= 1) return;
 

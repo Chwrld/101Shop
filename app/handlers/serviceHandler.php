@@ -729,15 +729,71 @@ class ServiceHandler {
         }
     }
 
-    public function getAll($limit = 100, $offset = 0) {
+    public function getReportPage(int $page, string $search, string $status): array
+    {
+        $pageSize = 25;
+        $result = $this->getAll($pageSize, ($page - 1) * $pageSize, [$search, $status]);
+        if (!$result['success']) {
+            return $result;
+        }
+
+        $pending = $this->conn->query("SELECT EXISTS (
+            SELECT 1 FROM {$this->servicereport_table} WHERE status IN ('Pending', '1')
+        )")->fetch_row();
+
+        return $this->formatResponse(true, [
+            'reports' => $result['data'],
+            'currentPage' => $result['currentPage'],
+            'totalPages' => $result['totalPages'],
+            'hasNext' => $result['currentPage'] < $result['totalPages'],
+            'hasPending' => (bool) $pending[0],
+        ]);
+    }
+
+    public function getAll($limit = 100, $offset = 0, ?array $filter = null) {
         try {
             error_log("ServiceHandler::getAll - Starting query with limit=$limit, offset=$offset");
+            $join = 'sr.report_id = sd.report_id';
+            $where = '';
+            $filterParams = [];
+            if ($filter !== null) {
+                [$search, $status] = $filter;
+                $legacyStatus = [
+                    'Completed' => '0',
+                    'Pending' => '1',
+                    'Under Repair' => '2',
+                    'Unrepairable' => '3',
+                    'Release Out' => '4',
+                ][$status] ?? $status;
+                $join = "sd.detail_id = (SELECT MAX(detail_id)
+                    FROM {$this->servicedetail_table} WHERE report_id = sr.report_id)";
+                $where = "WHERE (? = 'All' OR sr.status IN (?, ?))
+                    AND (? = '' OR LOCATE(?, CAST(sr.report_id AS CHAR)) > 0
+                        OR LOCATE(LOWER(?), LOWER(sr.customer_name)) > 0
+                        OR LOCATE(LOWER(?), LOWER(sr.appliance_name)) > 0
+                        OR LOCATE(LOWER(?), LOWER(CAST(sd.service_types AS CHAR))) > 0)";
+                $filterParams = [$status, $status, $legacyStatus, $search, $search, $search, $search, $search];
+                $countStmt = $this->conn->prepare("
+                    SELECT COUNT(*)
+                    FROM {$this->servicereport_table} sr
+                    LEFT JOIN {$this->servicedetail_table} sd ON $join
+                    $where
+                ");
+                $countStmt->bind_param('ssssssss', ...$filterParams);
+                $countStmt->execute();
+                $totalItems = (int) $countStmt->get_result()->fetch_row()[0];
+                $countStmt->close();
+                $totalPages = (int) ceil($totalItems / $limit);
+                $currentPage = min(intdiv($offset, $limit) + 1, $totalPages);
+                $offset = max(0, $currentPage - 1) * $limit;
+            }
             
             $stmt = $this->conn->prepare("
                 SELECT sr.*, 
                 sd.service_types, sd.total_amount
                 FROM {$this->servicereport_table} sr 
-                LEFT JOIN {$this->servicedetail_table} sd ON sr.report_id = sd.report_id
+                LEFT JOIN {$this->servicedetail_table} sd ON $join
+                $where
                 ORDER BY sr.report_id DESC
                 LIMIT ? OFFSET ?
             ");
@@ -748,7 +804,12 @@ class ServiceHandler {
                 return $this->formatResponse(false, null, 'An internal error occurred');
             }
 
-            $stmt->bind_param("ii", $limit, $offset);
+            if ($filter === null) {
+                $stmt->bind_param("ii", $limit, $offset);
+            } else {
+                $pageParams = array_merge($filterParams, [$limit, $offset]);
+                $stmt->bind_param("ssssssssii", ...$pageParams);
+            }
             
             if (!$stmt->execute()) {
                 error_log("ServiceHandler::getAll - Execute failed: " . $stmt->error);
@@ -776,7 +837,12 @@ class ServiceHandler {
             }
 
             error_log("ServiceHandler::getAll - Returning " . count($reports) . " reports");
-            return $this->formatResponse(true, $reports);
+            $response = $this->formatResponse(true, $reports);
+            if ($filter !== null) {
+                $response['currentPage'] = $currentPage;
+                $response['totalPages'] = $totalPages;
+            }
+            return $response;
         } catch(Exception $e) {
             error_log("ServiceHandler::getAll - Exception: " . $e->getMessage());
             error_log(__METHOD__ . ': ' . $e->getMessage());

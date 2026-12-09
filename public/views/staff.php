@@ -211,7 +211,7 @@ $userSession = $auth->requireAuth('admin');
                                     </select>
                                 </div>
 
-                                <div class="table-responsive">
+                                <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Staff">
                                     <table class="table table-striped">
                                         <thead>
                                             <tr>
@@ -231,9 +231,9 @@ $userSession = $auth->requireAuth('admin');
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                                <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                     <div class="text-muted">
-                                        <span id="staffPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                        <span id="staffPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                     </div>
                                     <nav aria-label="Staff navigation">
                                         <ul class="pagination pagination-sm mb-0" id="staffPagination"></ul>
@@ -856,10 +856,16 @@ $userSession = $auth->requireAuth('admin');
                             const payload = response.data; 
                             allStaffs = Array.isArray(payload.staffs) ? payload.staffs : [];
                             staffCurrentPage = Number(payload.currentPage) || 1;
+                            const totalPages = Number(payload.totalPages) || 0;
+                            const lastPage = Math.max(1, totalPages);
+                            if (staffCurrentPage > lastPage) {
+                                loadStaffs(lastPage);
+                                return;
+                            }
                             staffPageSize = Number(payload.itemsPerPage) || staffPageSize;
                             renderStaffs(allStaffs);
-                            updateStaffPaginationInfo(payload.totalItems || allStaffs.length, (staffCurrentPage - 1) * staffPageSize + 1, (staffCurrentPage - 1) * staffPageSize + allStaffs.length);
-                            renderStaffPagination(payload.totalPages || 1);
+                            updateStaffPaginationInfo(payload.totalItems || allStaffs.length, (staffCurrentPage - 1) * staffPageSize + 1, (staffCurrentPage - 1) * staffPageSize + allStaffs.length, totalPages);
+                            renderStaffPagination(lastPage);
                             } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
@@ -910,6 +916,7 @@ $userSession = $auth->requireAuth('admin');
     console.log("Rendering staffs:", staffs);
 
     const $tableBody = $('#staffsTableBody');
+    $tableBody.closest('.paginated-table-scroll').scrollTop(0);
     $tableBody.empty();
 
     if (!Array.isArray(staffs)) {
@@ -920,8 +927,6 @@ $userSession = $auth->requireAuth('admin');
 
     if (staffs.length === 0) {
         $tableBody.html('<tr><td colspan="10" class="text-center">No staffs found</td></tr>');
-        updateStaffPaginationInfo(0, 0, 0);
-        $('#staffPagination').empty();
         return;
     }
 
@@ -973,13 +978,13 @@ $userSession = $auth->requireAuth('admin');
     }
 }
             
-            function updateStaffPaginationInfo(totalItems, start, end) {
+            function updateStaffPaginationInfo(totalItems, start, end, totalPages) {
                 const $info = $('#staffPaginationInfo');
                 if (totalItems === 0) {
-                    $info.text('Showing 0 to 0 of 0 entries');
+                    $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
                     return;
                 }
-                $info.text(`Showing ${start} to ${end} of ${totalItems} entries`);
+                $info.text(`Page ${staffCurrentPage} of ${totalPages} · Showing ${start} to ${end} of ${totalItems} entries`);
             }
 
             function renderStaffPagination(totalPages) {

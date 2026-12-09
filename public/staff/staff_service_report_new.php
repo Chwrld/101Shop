@@ -204,22 +204,6 @@ try {
             margin-bottom: 15px;
         }
 
-        #serviceReportListModal .modal-dialog {
-            margin: 1.75rem auto;
-            max-height: 90vh;
-            display: flex;
-            align-items: center;
-        }
-
-        #serviceReportListModal .modal-content {
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        #serviceReportListModal .modal-body {
-            max-height: 70vh;
-            overflow-y: auto;
-        }
         
         .tabs {
             display: flex;
@@ -368,7 +352,6 @@ try {
                 color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                color-adjust: exact !important;
             }
             
             /* Force ALL text to be pure black - not gray */
@@ -376,7 +359,6 @@ try {
             #print-report-body * {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                color-adjust: exact !important;
                 color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
@@ -515,22 +497,6 @@ try {
         }
 
         /* Service Report List Modal Styles */
-        #serviceReportListModal .modal-dialog {
-            margin: 1.75rem auto;
-            max-height: 90vh;
-            display: flex;
-            align-items: center;
-        }
-
-        #serviceReportListModal .modal-content {
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        #serviceReportListModal .modal-body {
-            max-height: 70vh;
-            overflow-y: auto;
-        }
 
         #serviceReportListModal .modal-header {
             background-color: #0066e6 !important;
@@ -1182,17 +1148,17 @@ try {
                     </button>
                 </div>
                 <div class="modal-body p-0">
-                    <div class="px-3 py-2 border-bottom">
+                    <div class="service-report-list-filters px-3 py-2 border-bottom">
                         <div class="row">
-                            <div class="col-md-6 d-flex align-items-center">
-                                <div class="input-group input-group-sm me-2" style="min-width: 240px;">
+                            <div class="col-12 col-lg-6 d-flex flex-wrap align-items-center service-report-list-search">
+                                <div class="input-group input-group-sm">
                                     <div class="input-group-prepend">
                                         <span class="input-group-text" id="serviceReportSearchIcon">🔍</span>
                                     </div>
                                     <input type="text" class="form-control form-control-sm" id="service-report-search" placeholder="Search reports by ID, customer, appliance, or type" aria-label="Search reports" aria-describedby="serviceReportSearchIcon" autocomplete="off">
                                 </div>
                                 <div>
-                                    <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px;">
+                                    <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px; max-width: 100%;">
                                         <option value="All">All</option>
                                         <option value="Completed">Completed</option>
                                         <option value="Pending">Pending</option>
@@ -1204,7 +1170,7 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="table-responsive">
+                    <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Service reports">
                         <table class="table mb-0" style="font-family: 'Poppins', sans-serif;">
                             <thead class="thead-light">
                                 <tr>
@@ -1338,6 +1304,7 @@ try {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="javascripts/script_for_report.js"></script>
     <script src="javascripts/service_report_print.js"></script>
+    <script src="../js/service-report-list.js"></script>
     <script type="text/javascript">
         // Customer search function
         function initCustomerSearch() {
@@ -2263,98 +2230,13 @@ try {
             });
         }
 
-        // Load service reports and populate the modal table
+        const serviceReportList = createServiceReportList(renderServiceReports);
+
         function loadServiceReports() {
-            $.ajax({
-                url: '../backend/api/service_api.php?action=getAll',
-                method: 'GET',
-                dataType: 'json',
-                success: function(res) {
-                    console.log('Service Reports API Response:', res);
-
-                    if (!res.success || !res.data || !Array.isArray(res.data)) {
-                        allServiceReports = [];
-                        renderServiceReports([]);
-                        updateBadgeFromReports([]);
-                        return;
-                    }
-
-                    // Store all reports for filtering
-                    allServiceReports = res.data;
-                    
-                    // Reset search/filter and render all reports
-                    $('#service-report-search').val('');
-                    $('#service-report-filter').val('All');
-                    
-                    renderServiceReports(allServiceReports);
-                    updateBadgeFromReports(allServiceReports);
-
-                    updateBadgeFromReports(res.data);
-                },
-                error: function(xhr) {
-                    console.error('Error loading service reports:', xhr.responseText);
-                    $('#serviceReportListModal tbody').html('<tr><td colspan="8">Failed to load reports</td></tr>');
-                }
-            });
+            return serviceReportList();
         }
 
-        // Refresh reports without resetting filters
-        window.refreshServiceReports = function() {
-            return $.ajax({
-                url: '../backend/api/service_api.php?action=getAll',
-                method: 'GET',
-                dataType: 'json',
-                success: function(res) {
-                    console.log('Refreshing Service Reports:', res);
-
-                    if (!res.success || !res.data || !Array.isArray(res.data)) {
-                        return;
-                    }
-
-                    // Store all reports for filtering
-                    allServiceReports = res.data;
-                    
-                    // Re-apply current filters
-                    applyStatusAndSearch();
-                    updateBadgeFromReports(allServiceReports);
-                },
-                error: function(xhr) {
-                    console.error('Error refreshing service reports:', xhr.responseText);
-                }
-            });
-        };
-
-        // Optimistically update a report in the local cache
-        window.updateReportInCache = function(reportId, updatedData) {
-            const index = allServiceReports.findIndex(r => r.report_id == reportId);
-            if (index !== -1) {
-                // Merge updated data with existing report
-                allServiceReports[index] = { ...allServiceReports[index], ...updatedData };
-                console.log('Optimistically updated report in cache:', reportId);
-                
-                // Re-render with current filters
-                applyStatusAndSearch();
-                updateBadgeFromReports(allServiceReports);
-            }
-        };
-
-        function updateBadgeFromReports(reports) {
-            const $badge = $('#report-badge');
-            const hasPending = Array.isArray(reports) && reports.some(r => {
-                let status = r.status;
-                // Map numeric status codes to text
-                if (typeof status === 'number' || /^\d+$/.test(status)) {
-                    const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
-                    status = statusMap[String(status)] || status;
-                }
-                return status === 'Pending';
-            });
-            if (hasPending) {
-                $badge.show().addClass('blink-badge');
-            } else {
-                $badge.hide().removeClass('blink-badge');
-            }
-        }
+        window.refreshServiceReports = loadServiceReports;
 
         function populateStaffSelects(staffData) {
             const roles = {
@@ -2458,11 +2340,6 @@ try {
             }, 100);
         });
 
-        // Service report list search input
-        $(document).on('input', '#service-report-search', function() {
-            filterServiceReports($(this).val());
-        });
-
         // Status change handler - update progress
         $(document).on('change', '#create_status, select[name="status"]', function() {
             const status = $(this).val();
@@ -2473,15 +2350,6 @@ try {
                 const today = new Date().toISOString().split('T')[0];
                 // Note: Date input field has been removed from form, but auto-fill logic preserved
                 // for potential future use or if field is restored
-            }
-        });
-
-        $(document).on('change', '#service-report-filter', function() {
-            // Re-render based on the selected status filter and current search query
-            const q = $('#service-report-search').val();
-            applyStatusAndSearch();
-            if (q) {
-                filterServiceReports(q);
             }
         });
 
@@ -2662,13 +2530,16 @@ try {
                         }
                         // Reload the report for editing to keep it displayed with all comments
                         loadReportForEditing(reportId);
+                        loadServiceReports();
                     } else {
                         // If creating new, clear the form
                         $('#serviceReportForm')[0].reset();
                         $('#report_id').val('');
                         $('#submit-report-btn').text('Create Report').css('background-color', '#0066e6');
                         loadCustomers();
-                        loadServiceReports(); // Refresh the list
+                        $('#service-report-search').val('');
+                        $('#service-report-filter').val('All');
+                        serviceReportList(1);
                         $('#appliance-select').empty().append('<option value="">Select Appliance</option>');
                     }
                     
@@ -2986,82 +2857,6 @@ try {
         }
 
         // Filter service reports based on search query and status
-        let allServiceReports = [];
-
-        function filterServiceReports(query) {
-            const status = $('#service-report-filter').val();
-            const searchTerm = query.toLowerCase();
-            
-            let filtered = allServiceReports;
-            
-            // Filter by status
-            if (status !== 'All') {
-                filtered = filtered.filter(report => {
-                    let reportStatus = report.status;
-                    // Map numeric status codes to text
-                    if (typeof reportStatus === 'number' || /^\d+$/.test(reportStatus)) {
-                        const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
-                        reportStatus = statusMap[String(reportStatus)] || reportStatus;
-                    }
-                    return reportStatus === status;
-                });
-            }
-            
-            // Filter by search term
-            if (searchTerm) {
-                filtered = filtered.filter(report => {
-                    const reportId = String(report.report_id || '').toLowerCase();
-                    const customer = String(report.customer_name || '').toLowerCase();
-                    const appliance = String(report.appliance_name || '').toLowerCase();
-                    const serviceTypes = String(report.service_types || '').toLowerCase();
-                    
-                    return reportId.includes(searchTerm) || 
-                           customer.includes(searchTerm) || 
-                           appliance.includes(searchTerm) || 
-                           serviceTypes.includes(searchTerm);
-                });
-            }
-            
-            renderServiceReports(filtered);
-        }
-
-        function applyStatusAndSearch() {
-            const status = $('#service-report-filter').val();
-            const searchTerm = $('#service-report-search').val().toLowerCase();
-            
-            let filtered = allServiceReports;
-            
-            // Filter by status
-            if (status !== 'All') {
-                filtered = filtered.filter(report => {
-                    let reportStatus = report.status;
-                    // Map numeric status codes to text
-                    if (typeof reportStatus === 'number' || /^\d+$/.test(reportStatus)) {
-                        const statusMap = {'0': 'Completed', '1': 'Pending', '2': 'Under Repair', '3': 'Unrepairable', '4': 'Release Out'};
-                        reportStatus = statusMap[String(reportStatus)] || reportStatus;
-                    }
-                    return reportStatus === status;
-                });
-            }
-            
-            // Filter by search term
-            if (searchTerm) {
-                filtered = filtered.filter(report => {
-                    const reportId = String(report.report_id || '').toLowerCase();
-                    const customer = String(report.customer_name || '').toLowerCase();
-                    const appliance = String(report.appliance_name || '').toLowerCase();
-                    const serviceTypes = String(report.service_types || '').toLowerCase();
-                    
-                    return reportId.includes(searchTerm) || 
-                           customer.includes(searchTerm) || 
-                           appliance.includes(searchTerm) || 
-                           serviceTypes.includes(searchTerm);
-                });
-            }
-            
-            renderServiceReports(filtered);
-        }
-
         function renderServiceReports(reports) {
             const $tbody = $('#serviceReportListModal tbody');
             $tbody.empty();

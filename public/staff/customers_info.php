@@ -99,7 +99,7 @@ $userSession = $auth->requireAuth('staff');
                         </div>
                         <div class="card-body">
                             <!-- Rest of your content remains the same -->
-                            <div class="table-responsive">
+                            <div class="table-responsive paginated-table-scroll" tabindex="0" role="region" aria-label="Customers">
                                 <table class="table table-striped">
                                     <thead>
                                         <tr>
@@ -115,9 +115,9 @@ $userSession = $auth->requireAuth('staff');
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                            <div class="table-pagination d-flex flex-wrap justify-content-between align-items-center p-3 border-top">
                                 <div class="text-muted">
-                                    <span id="custPaginationInfo">Showing 0 to 0 of 0 entries</span>
+                                    <span id="custPaginationInfo" role="status">Showing 0 to 0 of 0 entries</span>
                                 </div>
                                 <nav aria-label="Customers navigation">
                                     <ul class="pagination pagination-sm mb-0" id="custPagination"></ul>
@@ -706,12 +706,18 @@ $userSession = $auth->requireAuth('staff');
                             const payload = response.data; // {customers, currentPage, totalPages, totalItems, itemsPerPage}
                             const customers = Array.isArray(payload.customers) ? payload.customers : [];
                             custCurrentPage = Number(payload.currentPage) || 1;
+                            const totalPages = Number(payload.totalPages) || 0;
+                            const lastPage = Math.max(1, totalPages);
+                            if (custCurrentPage > lastPage) {
+                                loadCustomers(lastPage);
+                                return;
+                            }
                             custPageSize = Number(payload.itemsPerPage) || custPageSize;
                             renderCustomers(customers);
                             const start = (custCurrentPage - 1) * custPageSize + 1;
                             const end = (custCurrentPage - 1) * custPageSize + customers.length;
-                            updateCustPaginationInfo(payload.totalItems || 0, start, end);
-                            renderCustPagination(payload.totalPages || 1);
+                            updateCustPaginationInfo(payload.totalItems || 0, start, end, totalPages);
+                            renderCustPagination(lastPage);
                         } else {
                             const errorMsg = response?.message || 'Unknown error';
                             console.error("API Error:", errorMsg);
@@ -727,13 +733,13 @@ $userSession = $auth->requireAuth('staff');
                 });
             }
 
-            function updateCustPaginationInfo(totalItems, start, end) {
+            function updateCustPaginationInfo(totalItems, start, end, totalPages) {
                 const $info = $('#custPaginationInfo');
                 if (totalItems === 0) {
-                    $info.text('Showing 0 to 0 of 0 entries');
+                    $info.text('Page 0 of 0 · Showing 0 to 0 of 0 entries');
                     return;
                 }
-                $info.text(`Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
+                $info.text(`Page ${custCurrentPage} of ${totalPages} · Showing ${start} to ${Math.min(end, totalItems)} of ${totalItems} entries`);
             }
 
             function renderCustPagination(totalPages) {
@@ -823,6 +829,7 @@ $userSession = $auth->requireAuth('staff');
                 console.log("Rendering customers:", customers);
 
                 const $tableBody = $('#customersTableBody');
+                $tableBody.closest('.paginated-table-scroll').scrollTop(0);
                 $tableBody.empty();
 
                 if (!Array.isArray(customers)) {

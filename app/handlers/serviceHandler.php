@@ -746,8 +746,15 @@ class ServiceHandler {
                     SELECT spc.comment_text
                     FROM service_progress_comments spc
                     WHERE spc.report_id = sr.report_id
-                      AND spc.progress_key = 'pending'
-                    ORDER BY spc.created_at DESC, spc.id DESC
+                      AND spc.progress_key IN ('pending', 'under_repair')
+                    ORDER BY
+                      CASE
+                        WHEN CAST(sr.status AS CHAR) IN ('Under Repair', '2')
+                          AND spc.progress_key = 'under_repair' THEN 0
+                        WHEN spc.progress_key = 'pending' THEN 1
+                        ELSE 2
+                      END,
+                      spc.created_at DESC, spc.id DESC
                     LIMIT 1
                 ) AS why_status";
             }

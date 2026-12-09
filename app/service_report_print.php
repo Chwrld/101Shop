@@ -52,7 +52,7 @@ function srPrintServiceReportTerms(): array
 
 function renderServiceReportCopy(array $r): string
 {
-    $CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;';
+    $CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;overflow-wrap:anywhere;word-break:break-word;';
     $LBL  = $CELL . 'font-weight:bold;';
     $NB   = 'border:none;';
 
@@ -84,6 +84,8 @@ function renderServiceReportCopy(array $r): string
     if (!is_array($location)) $location = [];
     $inShop  = in_array('shop', $location, true);
     $inField = in_array('field', $location, true);
+    $inWarranty = in_array('in_wty', $location, true);
+    $outWarranty = in_array('out_wty', $location, true);
 
     $parts = $r['Parts'] ?? $r['parts'] ?? [];
     if (!is_array($parts)) $parts = [];
@@ -126,7 +128,7 @@ function renderServiceReportCopy(array $r): string
     $releasedBy   = $staff($r['released_by'] ?? '');
 
     $infoRow = function (string $label, string $value) use ($LBL, $CELL): string {
-        return '<td style="' . $LBL . '">' . $label . '</td><td style="' . $CELL . '">' . $value . '</td>';
+        return '<td style="' . $LBL . '">' . $label . '</td><td style="' . $CELL . 'word-break:break-all;">' . $value . '</td>';
     };
     $chargeRow = function (string $label, string $value, bool $bold, bool $last) use ($CELL): string {
         $fw = ($bold ? 'font-weight:bold;' : '') . 'height:30px;';
@@ -163,7 +165,7 @@ function renderServiceReportCopy(array $r): string
     }
 
     $checkRow = srPrintCheckBox('SHOP', $inShop) . srPrintCheckBox('FIELD', $inField)
-        . srPrintCheckBox('IN WTY', false, SR_PRINT_GREEN) . srPrintCheckBox('OUT WTY', false, SR_PRINT_RED);
+        . srPrintCheckBox('IN WTY', $inWarranty, SR_PRINT_GREEN) . srPrintCheckBox('OUT WTY', $outWarranty, SR_PRINT_RED);
 
     return ''
         . '<div class="sr-copy" style="font-family:Arial,sans-serif;color:#000;font-size:12px;margin-bottom:24px;page-break-inside:avoid;">'

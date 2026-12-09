@@ -58,6 +58,13 @@ function safeParseDate($value) {
     }
 }
 
+function hasServiceReportStatusDateColumn(mysqli $db) {
+    $result = $db->query("SHOW COLUMNS FROM service_reports LIKE 'date_of_status'");
+    $exists = $result->num_rows > 0;
+    $result->free();
+    return $exists;
+}
+
 requireApiAuth(['admin', 'staff']);
 $database = new Database();
 
@@ -92,7 +99,7 @@ try {
             $search = $_GET['search'] ?? '';
             $status = $_GET['status'] ?? 'All';
             if ($page > intdiv(PHP_INT_MAX, 25) || !is_string($search) || !is_string($status)
-                || !in_array($status, ['All', 'Completed', 'Pending', 'Under Repair', 'Unrepairable', 'Release Out'], true)) {
+                || !in_array($status, ['All', 'For Service', 'Completed', 'Pending', 'Under Repair', 'Unrepairable', 'Release Out'], true)) {
                 sendResponse(false, null, 'Invalid report filters', 400);
             }
             $result = $serviceHandler->getReportPage($page, trim($search), $status);
@@ -141,6 +148,9 @@ try {
             }
 
             try {
+                if (!hasServiceReportStatusDateColumn($db)) {
+                    sendResponse(false, null, 'Database update required. Apply database/migrations/add_service_report_date_status.sql, then retry.', 503);
+                }
 
                 error_log("Received input data: " . print_r($input, true));
 
@@ -186,10 +196,12 @@ try {
                 // Clean all date fields - convert empty strings to null
                 $dopVal = isset($input['dop']) ? $input['dop'] : null;
                 $datePulledVal = isset($input['date_pulled_out']) ? $input['date_pulled_out'] : null;
+                $dateOfStatusVal = isset($input['date_of_status']) ? $input['date_of_status'] : null;
 
                 // Treat empty, "null" string, or whitespace as null
                 $dopVal = (empty(trim($dopVal ?? '')) || $dopVal === 'null') ? null : $dopVal;
                 $datePulledVal = (empty(trim($datePulledVal ?? '')) || $datePulledVal === 'null') ? null : $datePulledVal;
+                $dateOfStatusVal = (empty(trim($dateOfStatusVal ?? '')) || $dateOfStatusVal === 'null') ? null : $dateOfStatusVal;
 
                 // Defensive parsing of required date_in
                 $dateInObj = safeParseDate($input['date_in'] ?? null);
@@ -200,6 +212,7 @@ try {
                 // Parse optional dates defensively using helper
                 $dopObj = safeParseDate($dopVal);
                 $datePulledObj = safeParseDate($datePulledVal);
+                $dateOfStatusObj = safeParseDate($dateOfStatusVal);
 
                 $report = new Service_report(
                     $input['customer_name'],
@@ -213,6 +226,7 @@ try {
                     $input['remarks'] ?? '',
                     $input['location'] ?? ['shop']
                 );
+                $report->date_of_status = $dateOfStatusObj;
                 error_log("Service report object created");
 
                 $service_types_list = (!empty($input['service_types']) && is_array($input['service_types'])) ? $input['service_types'] : ['repair'];
@@ -312,6 +326,10 @@ try {
                     sendResponse(false, null, 'Method is incorrect', 405);
                 }
 
+                if (!hasServiceReportStatusDateColumn($db)) {
+                    sendResponse(false, null, 'Database update required. Apply database/migrations/add_service_report_date_status.sql, then retry.', 503);
+                }
+
                 error_log("====== UPDATE API DEBUG START ======");
                 error_log("Received input data: " . print_r($input, true));
                 error_log("Status value received: '" . ($input['status'] ?? 'MISSING') . "' (type: " . gettype($input['status'] ?? null) . ")");
@@ -329,8 +347,18 @@ try {
                 // Normalize date inputs for update
                 $dopVal = isset($input['dop']) ? $input['dop'] : null;
                 $datePulledVal = isset($input['date_pulled_out']) ? $input['date_pulled_out'] : null;
+                if (array_key_exists('date_of_status', $input)) {
+                    $dateOfStatusVal = $input['date_of_status'];
+                } else {
+                    $existingReport = $serviceHandler->getById($id);
+                    if (!$existingReport['success'] || empty($existingReport['data'])) {
+                        sendResponse(false, null, $existingReport['message'] ?? 'Service report not found', 404);
+                    }
+                    $dateOfStatusVal = $existingReport['data']['date_of_status'] ?? null;
+                }
                 $dopVal = ($dopVal === '' || $dopVal === 'null') ? null : $dopVal;
                 $datePulledVal = ($datePulledVal === '' || $datePulledVal === 'null') ? null : $datePulledVal;
+                $dateOfStatusVal = ($dateOfStatusVal === '' || $dateOfStatusVal === 'null') ? null : $dateOfStatusVal;
 
                 // Defensive parsing for required date_in on update
                 $dateInObj = null;
@@ -342,6 +370,7 @@ try {
 
                 $dopObj = safeParseDate($dopVal);
                 $datePulledObj = safeParseDate($datePulledVal);
+                $dateOfStatusObj = safeParseDate($dateOfStatusVal);
 
                 //update service report
                 $report = new Service_report(
@@ -356,6 +385,7 @@ try {
                     $input['remarks'] ?? '',
                     $input['location'] ?? ['shop']
                 );
+                $report->date_of_status = $dateOfStatusObj;
                 error_log("Service report object created");
 
                 $result = $serviceHandler->updateReport($id, $report);

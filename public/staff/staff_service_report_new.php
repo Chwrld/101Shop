@@ -848,8 +848,9 @@ try {
                                         <label>Status</label>
                                         <select class="form-control" name="status" id="create_status" required>
                                             <option value="">Select Status</option>
-                                            <option value="Pending">Pending</option>
+                                            <option value="For Service">For Service</option>
                                             <option value="Under Repair">Under Repair</option>
+                                            <option value="Pending">Pending</option>
                                             <option value="Release Out">Release Out</option>
                                             <option value="Completed">Completed</option>
                                         </select>
@@ -862,16 +863,16 @@ try {
                                     
                                     <!-- Main Progress Bar -->
                                     <div class="progress-bar-container">
-                                        <!-- Pending Step -->
+                                        <!-- For Service Step -->
                                         <div class="progress-step">
                                             <div class="progress-step-number inactive" id="step-1">1</div>
-                                            <div class="progress-step-label" id="step-1-label">Pending</div>
+                                            <div class="progress-step-label" id="step-1-label">For Service</div>
                                         </div>
                                         
                                         <!-- Connector 1 -->
                                         <div class="progress-connector inactive" id="connector-1"></div>
                                         
-                                        <!-- Under Repair Step -->
+                                        <!-- Pending Step -->
                                         <div class="progress-step">
                                             <div class="progress-step-number inactive" id="step-2">2</div>
                                             <div class="progress-step-label" id="step-2-label">Under Repair</div>
@@ -880,10 +881,19 @@ try {
                                         <!-- Connector 2 -->
                                         <div class="progress-connector inactive" id="connector-2"></div>
                                         
-                                        <!-- Completed Step -->
+                                        <!-- Under Repair Step -->
                                         <div class="progress-step">
                                             <div class="progress-step-number inactive" id="step-3">3</div>
-                                            <div class="progress-step-label" id="step-3-label">Completed</div>
+                                            <div class="progress-step-label" id="step-3-label">Pending</div>
+                                        </div>
+
+                                        <!-- Connector 3 -->
+                                        <div class="progress-connector inactive" id="connector-3"></div>
+
+                                        <!-- Completed Step -->
+                                        <div class="progress-step">
+                                            <div class="progress-step-number inactive" id="step-4">4</div>
+                                            <div class="progress-step-label" id="step-4-label">Completed</div>
                                         </div>
                                     </div>
 
@@ -909,7 +919,7 @@ try {
                                     </div>
                                 </div>
 
-                                <!-- Second Row: Dealer, DOP, Date Pulled-Out -->
+                                <!-- Second Row: Dealer, DOP, Date of Status -->
                                 <div class="row mb-2">
                                     <div class="col-md-3">
                                         <label>Dealer</label>
@@ -918,6 +928,24 @@ try {
                                     <div class="col-md-3">
                                         <label>Date of Purchase</label>
                                         <input type="date" class="form-control" name="dop">
+                                    </div>
+                                    <div class="col-md-3 offset-md-3">
+                                        <label>Date of Status</label>
+                                        <input type="date" class="form-control" name="date_of_status" id="date-of-status">
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-6 pe-1">
+                                        <label>Complaint</label>
+                                        <textarea class="form-control" name="complaint" id="complaint" rows="2"></textarea>
+                                    </div>
+                                    <div class="col-md-3 px-1">
+                                        <label>Date Repaired</label>
+                                        <input type="date" class="form-control" name="date_repaired">
+                                    </div>
+                                    <div class="col-md-3 ps-1">
+                                        <label>Date Delivered</label>
+                                        <input type="date" class="form-control" name="date_delivered">
                                     </div>
                                 </div>
                                 <!-- Findings Row -->
@@ -1017,21 +1045,6 @@ try {
                                     </div>
                                 </div>
                                 
-                                <!-- Complaint, Date Repaired and Date Delivered Row -->
-                                <div class="row mb-2">
-                                    <div class="col-md-6 pe-1">
-                                        <label>Complaint</label>
-                                        <textarea class="form-control" name="complaint" id="complaint" rows="2"></textarea>
-                                    </div>
-                                    <div class="col-md-3 px-1">
-                                        <label>Date Repaired</label>
-                                        <input type="date" class="form-control" name="date_repaired">
-                                    </div>
-                                    <div class="col-md-3 ps-1">
-                                        <label>Date Delivered</label>
-                                        <input type="date" class="form-control" name="date_delivered">
-                                    </div>
-                                </div>
                                 <!-- Charged Details Section Header -->
                                 <div class="row mt-3 mb-1">
                                     <div class="col-md-12">
@@ -1160,6 +1173,7 @@ try {
                                 <div>
                                     <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px; max-width: 100%;">
                                         <option value="All">All</option>
+                                        <option value="For Service">For Service</option>
                                         <option value="Completed">Completed</option>
                                         <option value="Pending">Pending</option>
                                         <option value="Under Repair">Under Repair</option>
@@ -1179,8 +1193,9 @@ try {
                                     <th>Appliance</th>
                                     <th>Service Type</th>
                                     <th>Date In</th>
-                                    <th>Date Released Out</th>
+                                    <th>Date of Status</th>
                                     <th>Status</th>
+                                    <th>Why Status</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -1211,6 +1226,7 @@ try {
                                     <label>Status</label>
                                     <select name="status" id="edit_status" class="form-control" required>
                                         <option value="">Select Status</option>
+                                        <option value="For Service">For Service</option>
                                         <option value="Pending">Pending</option>
                                         <option value="Under Repair">Under Repair</option>
                                         <option value="Unrepairable">Unrepairable</option>
@@ -1520,11 +1536,12 @@ try {
 
             // Define status order and steps
             const statusFlow = {
-                'Pending': { step: 1, isCompleted: false },
+                'For Service': { step: 1, isCompleted: false },
                 'Under Repair': { step: 2, isCompleted: false },
-                'Completed': { step: 3, isCompleted: true },
+                'Pending': { step: 3, isCompleted: false },
+                'Completed': { step: 4, isCompleted: true },
                 'Unrepairable': { step: 2, isCompleted: false, isAlternate: true },
-                'Release Out': { step: 3, isCompleted: true, isAlternate: true }
+                'Release Out': { step: 4, isCompleted: true, isAlternate: true }
             };
 
             const currentStatus = statusFlow[status] || { step: 0, isCompleted: false };
@@ -1568,7 +1585,7 @@ try {
 
         function updateProgressSteps(currentStep, isCompleted) {
             // Reset all steps
-            for (let i = 1; i <= 3; i++) {
+            for (let i = 1; i <= 4; i++) {
                 const $stepNumber = $(`#step-${i}`);
                 const $stepLabel = $(`#step-${i}-label`);
                 const $connector = $(`#connector-${i}`);
@@ -1592,13 +1609,13 @@ try {
             }
 
             // Set current step as active
-            if (currentStep > 0 && currentStep <= 3) {
+            if (currentStep > 0 && currentStep <= 4) {
                 $(`#step-${currentStep}`).removeClass('inactive').addClass('active');
                 $(`#step-${currentStep}-label`).addClass('active');
             }
 
             // Set remaining steps
-            for (let i = currentStep + 1; i <= 3; i++) {
+            for (let i = currentStep + 1; i <= 4; i++) {
                 $(`#step-${i}`).removeClass('completed').addClass('inactive');
                 $(`#step-${i}-label`).removeClass('completed');
             }
@@ -1618,6 +1635,11 @@ try {
 
             // Map statuses to timeline events
             const timelineEvents = {
+                'For Service': {
+                    title: 'For Service',
+                    description: 'Service report received',
+                    key: 'for_service'
+                },
                 'Pending': {
                     title: 'Received for Service',
                     description: 'Awaiting repair technician',
@@ -1709,11 +1731,12 @@ try {
         function generateStatusProgressHTML(status) {
             // Define status order and steps
             const statusFlow = {
-                'Pending': { step: 1, isCompleted: false },
+                'For Service': { step: 1, isCompleted: false },
                 'Under Repair': { step: 2, isCompleted: false },
-                'Completed': { step: 3, isCompleted: true },
+                'Pending': { step: 3, isCompleted: false },
+                'Completed': { step: 4, isCompleted: true },
                 'Unrepairable': { step: 2, isCompleted: false, isAlternate: true },
-                'Release Out': { step: 3, isCompleted: true, isAlternate: true }
+                'Release Out': { step: 4, isCompleted: true, isAlternate: true }
             };
 
             const currentStatus = statusFlow[status] || { step: 0, isCompleted: false };
@@ -1721,9 +1744,10 @@ try {
 
             // Define steps
             const steps = [
-                { num: 1, label: 'Pending' },
+                { num: 1, label: 'For Service' },
                 { num: 2, label: 'Under Repair' },
-                { num: 3, label: 'Completed' }
+                { num: 3, label: 'Pending' },
+                { num: 4, label: 'Completed' }
             ];
 
             // Generate progress visualization
@@ -2345,11 +2369,10 @@ try {
             const status = $(this).val();
             updateStatusProgress(status);
             
-            // Auto-fill date_pulled_out when status changes to 'Completed'
-            if (status === 'Completed') {
+            // Auto-fill Date of Status when the form status changes to 'Completed'.
+            if (status === 'Completed' && this.id === 'create_status') {
                 const today = new Date().toISOString().split('T')[0];
-                // Note: Date input field has been removed from form, but auto-fill logic preserved
-                // for potential future use or if field is restored
+                $('#date-of-status').val(today);
             }
         });
 
@@ -2433,9 +2456,14 @@ try {
             payload.status = $('#create_status').val() || $('select[name="status"]').first().val();
             payload.dealer = $('input[name="dealer"]').val() || '';
             payload.dop = $('input[name="dop"]').val() || null;
+            payload.date_of_status = $('#date-of-status').val() || null;
             payload.findings = $('input[name="findings"]').val() || '';
             payload.remarks = $('input[name="remarks"]').val() || '';
-            payload.location = ['shop'];
+            payload.location = [];
+            if ($('#shop').is(':checked')) payload.location.push('shop');
+            if ($('#field').is(':checked')) payload.location.push('field');
+            if ($('#in_wty').is(':checked')) payload.location.push('in_wty');
+            if ($('#out_wty').is(':checked')) payload.location.push('out_wty');
 
             // Service types from checkboxes
             const serviceTypes = [];
@@ -2632,6 +2660,7 @@ try {
                             
                             $('input[name="dealer"]').val(report.dealer || '');
                             $('input[name="dop"]').val(report.dop || '');
+                            $('#date-of-status').val(report.date_of_status || '');
                             $('input[name="findings"]').val(report.findings || '');
                             $('input[name="remarks"]').val(report.remarks || '');
                             console.log('Basic fields populated');
@@ -2644,8 +2673,8 @@ try {
                             $('input[name="date_delivered"]').val(report.date_delivered || '');
                             console.log('Complaint and charges populated');
                             
-                            // Populate location checkboxes (shop, field, out_wty)
-                            $('#shop, #field, #out_wty').prop('checked', false);
+                            // Populate location and warranty checkboxes.
+                            $('#shop, #field, #in_wty, #out_wty').prop('checked', false);
                             console.log('Location data:', report.location);
                             if (report.location && Array.isArray(report.location)) {
                                 report.location.forEach(function(loc) {
@@ -2856,20 +2885,19 @@ try {
             });
         }
 
-        // Filter service reports based on search query and status
         function renderServiceReports(reports) {
             const $tbody = $('#serviceReportListModal tbody');
             $tbody.empty();
             
             if (!Array.isArray(reports) || reports.length === 0) {
-                $tbody.append('<tr><td colspan="8">No reports found</td></tr>');
+                $tbody.append('<tr><td colspan="9">No reports found</td></tr>');
                 return;
             }
             
             reports.forEach(function(report) {
                 const serviceTypes = Array.isArray(report.service_types) ? report.service_types.join(', ') : (report.service_types || 'N/A');
                 const dateIn = report.date_in ? new Date(report.date_in).toLocaleDateString() : 'N/A';
-                const dateReleasedOut = report.date_pulled_out ? new Date(report.date_pulled_out).toLocaleDateString() : '';
+                const dateOfStatus = report.date_of_status ? new Date(report.date_of_status).toLocaleDateString() : '';
                 
                 // Map numeric status codes to text (for legacy data compatibility)
                 let statusText = report.status;
@@ -2892,6 +2920,9 @@ try {
                         break;
                     case 'Pending':
                         statusBadge = '<span class="badge badge-warning">Pending</span>';
+                        break;
+                    case 'For Service':
+                        statusBadge = '<span class="badge badge-info">For Service</span>';
                         break;
                     case 'Under Repair':
                         statusBadge = '<span class="badge badge-primary">Under Repair</span>';
@@ -2919,8 +2950,9 @@ try {
                         <td>${escHtml(report.appliance_name || '')}</td>
                         <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
-                        <td>${dateReleasedOut}</td>
+                        <td>${dateOfStatus}</td>
                         <td>${statusBadge}</td>
+                        <td>${escHtml(report.why_status || 'N/A')}</td>
                         <td class="actions-col">
                             <a href="#" class="print-report" data-id="${report.report_id}" title="Print Report"><i class="material-icons text-success">print</i></a>
                             <a href="#" class="edit-report" data-id="${report.report_id}"><i class="material-icons text-primary">edit</i></a>

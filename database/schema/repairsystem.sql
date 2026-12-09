@@ -203,6 +203,7 @@ CREATE TABLE `service_reports` (
   `dealer` varchar(50) DEFAULT NULL,
   `dop` date DEFAULT NULL,
   `date_pulled_out` date DEFAULT NULL,
+  `date_of_status` date DEFAULT NULL,
   `findings` text,
   `remarks` text,
   `location` json DEFAULT NULL

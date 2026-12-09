@@ -5,6 +5,7 @@ class Service_report {
     public $customer_name = '';
     public $appliance_name = '';
     public $date_in = null; // DateTime or null
+    public $date_of_status = null; // DateTime or null
     public $status = '';
     public $dealer = '';
     public $dop = null; // DateTime or null
@@ -359,8 +360,8 @@ class ServiceHandler {
 
             $stmt = $this->conn->prepare("
                 INSERT INTO {$this->servicereport_table} 
-                (customer_name, appliance_name, date_in, status, dealer, dop, date_pulled_out, findings, remarks, location)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (customer_name, appliance_name, date_in, status, dealer, dop, date_pulled_out, date_of_status, findings, remarks, location)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
 
             $customer_name = $report->customer_name;
@@ -370,6 +371,7 @@ class ServiceHandler {
             $dealer = $report->dealer ? $report->dealer : null;
             $dop = $report->dop ? $report->dop->format('Y-m-d') : null;
             $datePullOut = $report->date_pulled_out ? $report->date_pulled_out->format('Y-m-d') : null;
+            $dateOfStatus = $report->date_of_status ? $report->date_of_status->format('Y-m-d') : null;
             $findings = $report->findings ? $report->findings : null;
             $remarks = $report->remarks ? $report->remarks : null;
             $locationJson = json_encode($report->location);
@@ -381,13 +383,13 @@ class ServiceHandler {
             error_log("  status: " . ($status ?? 'null'));
             error_log("  dealer: " . ($dealer ?? 'null'));
             error_log("  dop: " . ($dop ?? 'null'));
-            error_log("  datePullOut: " . ($datePullOut ?? 'null'));
+            error_log("  date_of_status: " . ($dateOfStatus ?? 'null'));
             error_log("  findings: " . ($findings ?? 'null'));
             error_log("  remarks: " . ($remarks ?? 'null'));
             error_log("  location: " . $locationJson);
 
             $stmt->bind_param(
-                "ssssssssss",
+                "sssssssssss",
                 $customer_name,
                 $appliance_name,
                 $dateIn,
@@ -395,6 +397,7 @@ class ServiceHandler {
                 $dealer,
                 $dop,
                 $datePullOut,
+                $dateOfStatus,
                 $findings,
                 $remarks,
                 $locationJson
@@ -753,6 +756,24 @@ class ServiceHandler {
     public function getAll($limit = 100, $offset = 0, ?array $filter = null) {
         try {
             error_log("ServiceHandler::getAll - Starting query with limit=$limit, offset=$offset");
+
+            $whyStatusExpression = 'NULL';
+            $commentsTable = $this->conn->query("SHOW TABLES LIKE 'service_progress_comments'");
+            if ($commentsTable === false) {
+                throw new RuntimeException('Unable to check service progress comments table: ' . $this->conn->error);
+            }
+            if ($commentsTable->num_rows > 0) {
+                $whyStatusExpression = "(
+                    SELECT spc.comment_text
+                    FROM service_progress_comments spc
+                    WHERE spc.report_id = sr.report_id
+                      AND spc.progress_key = 'pending'
+                    ORDER BY spc.created_at DESC, spc.id DESC
+                    LIMIT 1
+                )";
+            }
+            $commentsTable->free();
+
             $join = 'sr.report_id = sd.report_id';
             $where = '';
             $filterParams = [];
@@ -771,15 +792,16 @@ class ServiceHandler {
                     AND (? = '' OR LOCATE(?, CAST(sr.report_id AS CHAR)) > 0
                         OR LOCATE(LOWER(?), LOWER(sr.customer_name)) > 0
                         OR LOCATE(LOWER(?), LOWER(sr.appliance_name)) > 0
-                        OR LOCATE(LOWER(?), LOWER(CAST(sd.service_types AS CHAR))) > 0)";
-                $filterParams = [$status, $status, $legacyStatus, $search, $search, $search, $search, $search];
+                        OR LOCATE(LOWER(?), LOWER(CAST(sd.service_types AS CHAR))) > 0
+                        OR LOCATE(LOWER(?), LOWER($whyStatusExpression)) > 0)";
+                $filterParams = [$status, $status, $legacyStatus, $search, $search, $search, $search, $search, $search];
                 $countStmt = $this->conn->prepare("
                     SELECT COUNT(*)
                     FROM {$this->servicereport_table} sr
                     LEFT JOIN {$this->servicedetail_table} sd ON $join
                     $where
                 ");
-                $countStmt->bind_param('ssssssss', ...$filterParams);
+                $countStmt->bind_param('sssssssss', ...$filterParams);
                 $countStmt->execute();
                 $totalItems = (int) $countStmt->get_result()->fetch_row()[0];
                 $countStmt->close();
@@ -787,10 +809,11 @@ class ServiceHandler {
                 $currentPage = min(intdiv($offset, $limit) + 1, $totalPages);
                 $offset = max(0, $currentPage - 1) * $limit;
             }
-            
+
             $stmt = $this->conn->prepare("
-                SELECT sr.*, 
-                sd.service_types, sd.total_amount
+                SELECT sr.*,
+                sd.service_types, sd.total_amount,
+                $whyStatusExpression AS why_status
                 FROM {$this->servicereport_table} sr 
                 LEFT JOIN {$this->servicedetail_table} sd ON $join
                 $where
@@ -808,7 +831,7 @@ class ServiceHandler {
                 $stmt->bind_param("ii", $limit, $offset);
             } else {
                 $pageParams = array_merge($filterParams, [$limit, $offset]);
-                $stmt->bind_param("ssssssssii", ...$pageParams);
+                $stmt->bind_param("sssssssssii", ...$pageParams);
             }
             
             if (!$stmt->execute()) {
@@ -859,7 +882,7 @@ class ServiceHandler {
             $stmt = $this->conn->prepare("
                 UPDATE {$this->servicereport_table}
                 SET customer_name = ?, appliance_name = ?, date_in = ?, status = ?,
-                dealer = ?, dop = ?, date_pulled_out = ?, findings = ?, remarks = ?, location = ?
+                dealer = ?, dop = ?, date_pulled_out = ?, date_of_status = ?, findings = ?, remarks = ?, location = ?
                  WHERE report_id = ?
             ");
             $customer_name = $report->customer_name ? $report->customer_name : null;
@@ -869,12 +892,13 @@ class ServiceHandler {
             $dealer = $report->dealer ? $report->dealer : null;
             $dop = $report->dop ? $report->dop->format('Y-m-d') : null;
             $datePullOut = $report->date_pulled_out ? $report->date_pulled_out->format('Y-m-d') : null;
+            $dateOfStatus = $report->date_of_status ? $report->date_of_status->format('Y-m-d') : null;
             $findings = $report->findings ? $report->findings : null;
             $remarks = $report->remarks ? $report->remarks : null;
             $locationJson = json_encode($report->location);
 
             $stmt->bind_param(
-                "ssssssssssi",
+                "sssssssssssi",
                 $customer_name,
                 $appliance_name,
                 $dateIn,
@@ -882,6 +906,7 @@ class ServiceHandler {
                 $dealer,
                 $dop,
                 $datePullOut,
+                $dateOfStatus,
                 $findings,
                 $remarks,
                 $locationJson,

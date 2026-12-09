@@ -187,16 +187,16 @@ $userSession = $auth->requireAuth('admin');
                     /* Keep both copies on a single Letter page (page height minus margins) */
                     #print-report-body img {
                         display: block !important;
-                        width: auto !important;
+                        width: 100% !important;
                         max-width: 100% !important;
-                        max-height: 10.3in !important;
+                        max-height: 9.75in !important;
                         margin: 0 auto !important;
                         page-break-inside: avoid !important;
                     }
 
                     @page {
                         size: 8.5in 11in;
-                        margin: 0.3in;
+                        margin: 1in 1in 0.25in 0.5in;
                     }
                 }
 
@@ -761,8 +761,9 @@ $userSession = $auth->requireAuth('admin');
                                                 <label>Status</label>
                                                 <select class="form-control" name="status" id="status-select" required>
                                                     <option value="">Select Status</option>
-                                                    <option value="Pending">Pending</option>
+                                                    <option value="For Service">For Service</option>
                                                     <option value="Under Repair">Under Repair</option>
+                                                    <option value="Pending">Pending</option>
                                                     <option value="Release Out">Release Out</option>
                                                     <option value="Completed">Completed</option>
                                                 </select>
@@ -775,16 +776,16 @@ $userSession = $auth->requireAuth('admin');
                                             
                                             <!-- Main Progress Bar -->
                                             <div class="progress-bar-container">
-                                                <!-- Pending Step -->
+                                                <!-- For Service Step -->
                                                 <div class="progress-step">
                                                     <div class="progress-step-number inactive" id="step-1">1</div>
-                                                    <div class="progress-step-label" id="step-1-label">Pending</div>
+                                                    <div class="progress-step-label" id="step-1-label">For Service</div>
                                                 </div>
                                                 
                                                 <!-- Connector 1 -->
                                                 <div class="progress-connector inactive" id="connector-1"></div>
                                                 
-                                                <!-- Under Repair Step -->
+                                                <!-- Pending Step -->
                                                 <div class="progress-step">
                                                     <div class="progress-step-number inactive" id="step-2">2</div>
                                                     <div class="progress-step-label" id="step-2-label">Under Repair</div>
@@ -793,10 +794,19 @@ $userSession = $auth->requireAuth('admin');
                                                 <!-- Connector 2 -->
                                                 <div class="progress-connector inactive" id="connector-2"></div>
                                                 
-                                                <!-- Completed Step -->
+                                                <!-- Under Repair Step -->
                                                 <div class="progress-step">
                                                     <div class="progress-step-number inactive" id="step-3">3</div>
-                                                    <div class="progress-step-label" id="step-3-label">Completed</div>
+                                                    <div class="progress-step-label" id="step-3-label">Pending</div>
+                                                </div>
+
+                                                <!-- Connector 3 -->
+                                                <div class="progress-connector inactive" id="connector-3"></div>
+
+                                                <!-- Completed Step -->
+                                                <div class="progress-step">
+                                                    <div class="progress-step-number inactive" id="step-4">4</div>
+                                                    <div class="progress-step-label" id="step-4-label">Completed</div>
                                                 </div>
                                             </div>
 
@@ -822,7 +832,7 @@ $userSession = $auth->requireAuth('admin');
                                             </div>
                                         </div>
 
-                                        <!-- Second Row: Dealer, DOP, Date Pulled-Out, Service Type -->
+                                        <!-- Second Row: Dealer, DOP, Date of Status -->
                                         <div class="row mb-2">
                                             <div class="col-md-3">
                                                 <label>Dealer</label>
@@ -831,6 +841,27 @@ $userSession = $auth->requireAuth('admin');
                                             <div class="col-md-3">
                                                 <label>Date of Purchase</label>
                                                 <input type="date" class="form-control" name="dop">
+                                            </div>
+                                            <div class="col-md-3 offset-md-3">
+                                                <label>Date of Status</label>
+                                                <input type="date" class="form-control" name="date_of_status" id="date-of-status">
+                                            </div>
+                                        </div>
+                                        <div class="row mb-2 align-items-start">
+                                            <div class="col-md-8 pe-1 d-flex flex-column">
+                                                <input type="hidden" id="total-amount" readonly>
+                                                <label class="mb-1">Complaint</label>
+                                                <textarea class="form-control" name="complaint" id="complaint" style="height:calc(2 * 38px + 8px);" aria-label="complaint"></textarea>
+                                            </div>
+                                            <div class="col-md-4 ps-1 d-flex flex-column" style="gap:8px;">
+                                                <div>
+                                                    <label class="mb-1">Date Repaired</label>
+                                                    <input type="date" class="form-control" name="date_repaired">
+                                                </div>
+                                                <div>
+                                                    <label class="mb-1">Date Delivered</label>
+                                                    <input type="date" class="form-control" name="date_delivered">
+                                                </div>
                                             </div>
                                         </div>
                                         <div class="row mb-0 align-items-end">
@@ -914,25 +945,6 @@ $userSession = $auth->requireAuth('admin');
                                             </div>
                                         </div>
                                         
-                                        <!-- Complaint with Date Repaired & Date Delivered (single responsive row) -->
-                                        <div class="row mb-2 align-items-start">
-                                            <div class="col-md-8 pe-1 d-flex flex-column">
-                                                <!-- Total Amount (hidden, not used for form submission) -->
-                                                <input type="hidden" id="total-amount" readonly>
-                                                <label class="mb-1">Complaint</label>
-                                                <textarea class="form-control" name="complaint" id="complaint" style="height:calc(2 * 38px + 8px);" aria-label="complaint"></textarea>
-                                            </div>
-                                            <div class="col-md-4 ps-1 d-flex flex-column" style="gap:8px;">
-                                                <div>
-                                                    <label class="mb-1">Date Repaired</label>
-                                                    <input type="date" class="form-control" name="date_repaired">
-                                                </div>
-                                                <div>
-                                                    <label class="mb-1">Date Delivered</label>
-                                                    <input type="date" class="form-control" name="date_delivered">
-                                                </div>
-                                            </div>
-                                        </div>
                                         <!-- Charged Details Section Header -->
                                         <div class="row mt-3 mb-1">
                                             <div class="col-md-12">
@@ -1027,6 +1039,7 @@ $userSession = $auth->requireAuth('admin');
                                                 <label>Status</label>
                                                 <select name="status" id="edit_status" class="form-control" required>
                                                     <option value="">Select Status</option>
+                                                    <option value="For Service">For Service</option>
                                                     <option value="Pending">Pending</option>
                                                     <option value="Under Repair">Under Repair</option>
                                                     <option value="Unrepairable">Unrepairable</option>
@@ -1096,6 +1109,7 @@ $userSession = $auth->requireAuth('admin');
                                                 <div>
                                                     <select id="service-report-filter" class="form-control form-control-sm" style="width: 160px; max-width: 100%;">
                                                         <option value="All">All</option>
+                                                        <option value="For Service">For Service</option>
                                                         <option value="Completed">Completed</option>
                                                         <option value="Pending">Pending</option>
                                                         <option value="Under Repair">Under Repair</option>
@@ -1114,8 +1128,9 @@ $userSession = $auth->requireAuth('admin');
                                                 <th>Appliance</th>
                                                 <th>Service Type</th>
                                                 <th>Date In</th>
-                                                <th>Date Released Out</th>
+                                                <th>Date of Status</th>
                                                 <th>Status</th>
+                                                <th>Why Status</th>
                                                 <th>Total</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -1200,7 +1215,14 @@ $userSession = $auth->requireAuth('admin');
         const SERVICE_PRICE_API_URL = API_BASE_URL + 'service_price_api.php';
 
         $(document).ready(function() {
-            initializeServiceReport();
+            const requestedStatus = new URLSearchParams(window.location.search).get('status');
+            const reportStatuses = ['For Service', 'Pending', 'Under Repair', 'Completed'];
+            initializeServiceReport().then(function() {
+                if (reportStatuses.includes(requestedStatus)) {
+                    $('#service-report-filter').val(requestedStatus);
+                    $('#serviceReportListModal').modal('show');
+                }
+            });
             calculateTotals();
 
             // Load service reports on page load to check for pending reports
@@ -1240,24 +1262,18 @@ $userSession = $auth->requireAuth('admin');
                 deleteReport(reportId);
             });
 
-            // Auto-fill date_pulled_out when status changes to "Completed"
+            // Auto-fill Date of Status when status changes to "Completed"
             $(document).on('change', '#status-select, #edit_status', function() {
                 const $statusSelect = $(this);
                 const selectedStatus = $statusSelect.val();
                 
-                // Determine which date_pulled_out field to fill based on which status select changed
-                let $datePulledOutField;
-                if ($statusSelect.attr('id') === 'status-select') {
-                    $datePulledOutField = $('input[name="date_pulled_out"]').not('#edit_date_pulled_out');
-                } else {
-                    $datePulledOutField = $('#edit_date_pulled_out');
-                }
+                const isMainForm = $statusSelect.attr('id') === 'status-select';
+                const $dateField = isMainForm ? $('#date-of-status') : $('#edit_date_pulled_out');
                 
                 if (selectedStatus === 'Completed') {
-                    // Auto-fill with today's date
                     const today = new Date().toISOString().split('T')[0];
-                    $datePulledOutField.val(today);
-                    console.log('Auto-filled date_pulled_out with today\'s date:', today);
+                    $dateField.val(today);
+                    console.log(isMainForm ? 'Auto-filled Date of Status with today\'s date:' : 'Auto-filled date_pulled_out with today\'s date:', today);
                 } else {
                     // Do not clear the date if status is changed away from Completed
                     console.log('Status changed to:', selectedStatus);
@@ -1277,11 +1293,12 @@ $userSession = $auth->requireAuth('admin');
 
             // Define status order and steps
             const statusFlow = {
-                'Pending': { step: 1, isCompleted: false },
+                'For Service': { step: 1, isCompleted: false },
                 'Under Repair': { step: 2, isCompleted: false },
-                'Completed': { step: 3, isCompleted: true },
+                'Pending': { step: 3, isCompleted: false },
+                'Completed': { step: 4, isCompleted: true },
                 'Unrepairable': { step: 2, isCompleted: false, isAlternate: true },
-                'Release Out': { step: 3, isCompleted: true, isAlternate: true }
+                'Release Out': { step: 4, isCompleted: true, isAlternate: true }
             };
 
             const currentStatus = statusFlow[status] || { step: 0, isCompleted: false };
@@ -1295,7 +1312,7 @@ $userSession = $auth->requireAuth('admin');
 
         function updateProgressSteps(currentStep, isCompleted) {
             // Reset all steps
-            for (let i = 1; i <= 3; i++) {
+            for (let i = 1; i <= 4; i++) {
                 const $stepNumber = $(`#step-${i}`);
                 const $stepLabel = $(`#step-${i}-label`);
                 const $connector = $(`#connector-${i}`);
@@ -1319,13 +1336,13 @@ $userSession = $auth->requireAuth('admin');
             }
 
             // Set current step as active
-            if (currentStep > 0 && currentStep <= 3) {
+            if (currentStep > 0 && currentStep <= 4) {
                 $(`#step-${currentStep}`).removeClass('inactive').addClass('active');
                 $(`#step-${currentStep}-label`).addClass('active');
             }
 
             // Set remaining steps
-            for (let i = currentStep + 1; i <= 3; i++) {
+            for (let i = currentStep + 1; i <= 4; i++) {
                 $(`#step-${i}`).removeClass('completed').addClass('inactive');
                 $(`#step-${i}-label`).removeClass('completed');
             }
@@ -1345,6 +1362,11 @@ $userSession = $auth->requireAuth('admin');
 
             // Map statuses to timeline events
             const timelineEvents = {
+                'For Service': {
+                    title: 'For Service',
+                    description: 'Service report received',
+                    key: 'for_service'
+                },
                 'Pending': {
                     title: 'Received for Service',
                     description: 'Awaiting repair technician',
@@ -1437,11 +1459,12 @@ $userSession = $auth->requireAuth('admin');
         function generateStatusProgressHTML(status) {
             // Define status order and steps
             const statusFlow = {
-                'Pending': { step: 1, isCompleted: false },
+                'For Service': { step: 1, isCompleted: false },
                 'Under Repair': { step: 2, isCompleted: false },
-                'Completed': { step: 3, isCompleted: true },
+                'Pending': { step: 3, isCompleted: false },
+                'Completed': { step: 4, isCompleted: true },
                 'Unrepairable': { step: 2, isCompleted: false, isAlternate: true },
-                'Release Out': { step: 3, isCompleted: true, isAlternate: true }
+                'Release Out': { step: 4, isCompleted: true, isAlternate: true }
             };
 
             const currentStatus = statusFlow[status] || { step: 0, isCompleted: false };
@@ -1449,9 +1472,10 @@ $userSession = $auth->requireAuth('admin');
 
             // Define steps
             const steps = [
-                { num: 1, label: 'Pending' },
+                { num: 1, label: 'For Service' },
                 { num: 2, label: 'Under Repair' },
-                { num: 3, label: 'Completed' }
+                { num: 3, label: 'Pending' },
+                { num: 4, label: 'Completed' }
             ];
 
             // Generate progress visualization
@@ -1700,13 +1724,6 @@ $userSession = $auth->requireAuth('admin');
                 const status = $(this).val();
                 updateStatusProgress(status);
                 
-                // Auto-fill date_pulled_out when status changes to 'Completed'
-                if (status === 'Completed') {
-                    const today = new Date().toISOString().split('T')[0];
-                    // Note: Date input field has been removed from form, but auto-fill logic preserved
-                    // for potential future use or if field is restored
-                }
-                
                 const reportId = $('#report_id').val();
                 if (reportId) {
                     updateSubmitButton(status, reportId);
@@ -1821,7 +1838,7 @@ $userSession = $auth->requireAuth('admin');
                 }
             } catch (error) {
                 console.error(`${action} Error: `, error);
-                const message = error.responseJSON?.message || error.responseText || error.statusText || 'API request failed';
+                const message = error.responseJSON?.message || error.responseText || error.statusText || error.message || 'API request failed';
                 throw new Error(message);
             }
         }
@@ -1984,6 +2001,7 @@ $userSession = $auth->requireAuth('admin');
 
             if ($('#shop').is(':checked')) formData.location.push('shop');
             if ($('#field').is(':checked')) formData.location.push('field');
+            if ($('#in_wty').is(':checked')) formData.location.push('in_wty');
             if ($('#out_wty').is(':checked')) formData.location.push('out_wty');
 
             // Collect all dynamic selected service types
@@ -2019,8 +2037,10 @@ $userSession = $auth->requireAuth('admin');
             // Add optional date fields only if provided (prevent sending empty/null keys)
             const dopVal = formatDateForPHP($('input[name="dop"]').val());
             const datePulledVal = formatDateForPHP($('input[name="date_pulled_out"]').val());
+            const dateOfStatusVal = formatDateForPHP($('#date-of-status').val());
             if (dopVal) formData.dop = dopVal;
             if (datePulledVal) formData.date_pulled_out = datePulledVal;
+            formData.date_of_status = dateOfStatusVal || null;
             
             console.log('Admin form data before sending:', formData);
             
@@ -2493,6 +2513,7 @@ $userSession = $auth->requireAuth('admin');
                 $('input[name="dealer"]').val(report.dealer || '');
                 $('input[name="dop"]').val(report.dop || '');
                 $('input[name="date_pulled_out"]').val(report.date_pulled_out || '');
+                $('#date-of-status').val(report.date_of_status || '');
                 $('input[name="findings"]').val(report.findings || '');
                 $('input[name="remarks"]').val(report.remarks || '');
                 $('textarea[name="complaint"]').val(report.complaint || '');
@@ -2503,6 +2524,7 @@ $userSession = $auth->requireAuth('admin');
                 const location = Array.isArray(report.location) ? report.location : JSON.parse(report.location || '[]');
                 $('#shop').prop('checked', location.includes('shop'));
                 $('#field').prop('checked', location.includes('field'));
+                $('#in_wty').prop('checked', location.includes('in_wty'));
                 $('#out_wty').prop('checked', location.includes('out_wty'));
 
                 //service checkbox
@@ -2887,7 +2909,7 @@ $userSession = $auth->requireAuth('admin');
                 }
 
                 const dateIn = report.date_in ? new Date(report.date_in).toLocaleDateString() : 'N/A';
-                const dateReleasedOut = report.date_pulled_out ? new Date(report.date_pulled_out).toLocaleDateString() : '';
+                const dateOfStatus = report.date_of_status ? new Date(report.date_of_status).toLocaleDateString() : '';
                 
                 // Map numeric status codes to text (for legacy data compatibility)
                 let statusText = report.status;
@@ -2909,6 +2931,9 @@ $userSession = $auth->requireAuth('admin');
                         break;
                     case 'Pending':
                         statusBadge = '<span class="badge badge-warning">Pending</span>';
+                        break;
+                    case 'For Service':
+                        statusBadge = '<span class="badge badge-info">For Service</span>';
                         break;
                     case 'Under Repair':
                         statusBadge = '<span class="badge badge-primary">Under Repair</span>';
@@ -2932,8 +2957,9 @@ $userSession = $auth->requireAuth('admin');
                         <td>${escHtml(report.appliance_name)}</td>
                         <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
-                        <td>${dateReleasedOut}</td>
+                        <td>${dateOfStatus}</td>
                         <td>${statusBadge}</td>
+                        <td>${escHtml(report.why_status || 'N/A')}</td>
                         <td>${totalAmount.toFixed(2)}</td>
                         <td class="actions-col">
                             <a href="#" class="edit-report" data-id="${report.report_id}">
@@ -3506,7 +3532,7 @@ $userSession = $auth->requireAuth('admin');
                 tempContainer.style.top = '-9999px';
                 tempContainer.style.width = '900px';
                 tempContainer.style.background = '#ffffff';
-                tempContainer.style.padding = '25px';
+                tempContainer.style.padding = '0';
                 tempContainer.style.fontSize = '13px';
                 tempContainer.style.lineHeight = '1.8';
                 tempContainer.style.fontFamily = 'Arial, sans-serif';

@@ -102,7 +102,8 @@ try {
                 || !in_array($status, ['All', 'For Service', 'Completed', 'Pending', 'Under Repair', 'Unrepairable', 'Release Out'], true)) {
                 sendResponse(false, null, 'Invalid report filters', 400);
             }
-            $result = $serviceHandler->getReportPage($page, trim($search), $status);
+            $includeUnderRepairInPending = ($_SESSION['user']['user_type'] ?? '') === 'admin';
+            $result = $serviceHandler->getReportPage($page, trim($search), $status, $includeUnderRepairInPending);
             sendResponse($result['success'], $result['data'], $result['message'], $result['success'] ? 200 : 500);
             break;
 

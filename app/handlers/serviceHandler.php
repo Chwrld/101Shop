@@ -732,10 +732,10 @@ class ServiceHandler {
         }
     }
 
-    public function getReportPage(int $page, string $search, string $status): array
+    public function getReportPage(int $page, string $search, string $status, bool $includeUnderRepairInPending = false): array
     {
         $pageSize = 25;
-        $result = $this->getAll($pageSize, ($page - 1) * $pageSize, [$search, $status]);
+        $result = $this->getAll($pageSize, ($page - 1) * $pageSize, [$search, $status], $includeUnderRepairInPending);
         if (!$result['success']) {
             return $result;
         }
@@ -753,7 +753,7 @@ class ServiceHandler {
         ]);
     }
 
-    public function getAll($limit = 100, $offset = 0, ?array $filter = null) {
+    public function getAll($limit = 100, $offset = 0, ?array $filter = null, bool $includeUnderRepairInPending = false) {
         try {
             error_log("ServiceHandler::getAll - Starting query with limit=$limit, offset=$offset");
 
@@ -788,7 +788,10 @@ class ServiceHandler {
                 ][$status] ?? $status;
                 $join = "sd.detail_id = (SELECT MAX(detail_id)
                     FROM {$this->servicedetail_table} WHERE report_id = sr.report_id)";
-                $where = "WHERE (? = 'All' OR sr.status IN (?, ?))
+                $statusMatch = $includeUnderRepairInPending && $status === 'Pending'
+                    ? "sr.status IN (?, ?, 'Under Repair', '2')"
+                    : 'sr.status IN (?, ?)';
+                $where = "WHERE (? = 'All' OR $statusMatch)
                     AND (? = '' OR LOCATE(?, CAST(sr.report_id AS CHAR)) > 0
                         OR LOCATE(LOWER(?), LOWER(sr.customer_name)) > 0
                         OR LOCATE(LOWER(?), LOWER(sr.appliance_name)) > 0

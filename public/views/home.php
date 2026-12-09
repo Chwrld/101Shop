@@ -44,7 +44,7 @@ try {
     // Fetch service breakdowns
     $serviceStatusBreakdown = $transactionHandler->getServiceStatusBreakdown();
     $forServiceCount = $serviceStatusBreakdown['For Service'] ?? 0;
-    $pendingCount = $serviceStatusBreakdown['Pending'] ?? 0;
+    $pendingCount = ($serviceStatusBreakdown['Pending'] ?? 0) + ($serviceStatusBreakdown['Under Repair'] ?? 0);
     $completedCount = $serviceStatusBreakdown['Completed'] ?? 0;
     $serviceTypeBreakdown = $transactionHandler->getServiceTypeBreakdown();
 
@@ -1123,7 +1123,7 @@ try {
 
                 const pendingCard = document.querySelector('.div7 h2');
                 if (pendingCard) {
-                    pendingCard.textContent = statusCounts.Pending || 0;
+                    pendingCard.textContent = (Number(statusCounts.Pending) || 0) + (Number(statusCounts['Under Repair']) || 0);
                 }
 
                 const completedCard = document.querySelector('.div15 h2');

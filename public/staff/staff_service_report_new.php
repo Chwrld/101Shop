@@ -358,38 +358,80 @@ try {
                 opacity: 1 !important;
             }
             
+            #printReportModal,
+            #printReportModal * {
+                visibility: visible !important;
+            }
+
             #print-report-body {
                 display: block !important;
-                width: 100% !important;
-                height: auto !important;
+                width: 8.1in !important;
+                height: 10.6in !important;
+                margin: 0 auto !important;
                 background: white !important;
-                page-break-inside: avoid !important;
+                overflow: hidden !important;
                 opacity: 1 !important;
-                color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
                 color-adjust: exact !important;
             }
+
+            #print-report-body .sr-report-copies {
+                display: grid !important;
+                grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+                height: 10.6in !important;
+            }
+
+            #print-report-body .sr-copy {
+                width: 100% !important;
+                margin: 0 !important;
+                padding-top: 0.08in !important;
+                align-self: start !important;
+                transform: none !important;
+            }
+
+            #print-report-body .sr-copy table {
+                width: 100% !important;
+            }
+
+            #print-report-body .sr-copy td,
+            #print-report-body .sr-copy th {
+                height: 22px !important;
+                padding: 2px 3px !important;
+                font-size: 10px !important;
+                line-height: 1.05 !important;
+            }
+
+            #print-report-body .sr-copy > table:first-of-type td {
+                font-size: 12px !important;
+            }
+
+            #print-report-body .sr-copy > div:nth-of-type(-n+3) {
+                font-size: 12px !important;
+                line-height: 1.1 !important;
+            }
+
+            #print-report-body .sr-copy > div:last-child {
+                font-size: 8px !important;
+                line-height: 1.1 !important;
+            }
             
-            /* Force ALL text to be pure black - not gray */
+            /* Keep the report readable in print while preserving its inline colors. */
             #print-report-body,
             #print-report-body * {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
                 color-adjust: exact !important;
-                color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
             }
             
-            /* Specific text elements - force pure black */
             #print-report-body h1,
             #print-report-body h2,
             #print-report-body h3,
             #print-report-body h4,
             #print-report-body h5,
             #print-report-body h6 {
-                color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
                 text-shadow: none !important;
@@ -403,20 +445,16 @@ try {
             #print-report-body b,
             #print-report-body em,
             #print-report-body i {
-                color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
                 text-shadow: none !important;
-                -webkit-text-fill-color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
             
-            /* Force table text to pure black */
             #print-report-body table {
                 width: 100% !important;
                 border-collapse: collapse !important;
-                color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -424,21 +462,18 @@ try {
             #print-report-body tbody,
             #print-report-body thead,
             #print-report-body tfoot {
-                color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
             #print-report-body tr {
                 page-break-inside: avoid !important;
-                color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
             #print-report-body td,
             #print-report-body th {
-                color: #000000 !important;
                 border-color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
@@ -446,9 +481,7 @@ try {
                 print-color-adjust: exact !important;
             }
 
-            /* Force div and section text to black */
             #print-report-body div {
-                color: #000000 !important;
                 opacity: 1 !important;
                 visibility: visible !important;
                 -webkit-print-color-adjust: exact !important;
@@ -465,19 +498,9 @@ try {
                 filter: none !important;
             }
             
-            /* Keep both copies on a single Letter page (page height minus margins) */
-            #print-report-body img {
-                display: block !important;
-                width: auto !important;
-                max-width: 100% !important;
-                max-height: 10.3in !important;
-                margin: 0 auto !important;
-                page-break-inside: avoid !important;
-            }
-
             @page {
-                size: 8.5in 11in;
-                margin: 0.3in;
+                size: Letter;
+                margin: 0.15in;
             }
         }
 
@@ -1351,7 +1374,6 @@ try {
     <script src="../js/security.js"></script>
     <script src="../js/popper.min.js"></script>
     <script src="../js/bootstrap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="javascripts/script_for_report.js"></script>
     <script src="javascripts/service_report_print.js"></script>
     <script type="text/javascript">
@@ -3157,7 +3179,7 @@ try {
                     <tr>
                         <td>${report.report_id || ''}</td>
                         <td>${escHtml(report.customer_name || '')}</td>
-                        <td>${escHtml(report.appliance_name || '')}</td>
+                        <td>${escHtml(report.appliance_name || '')}${report.appliance_model ? `<br><small>Model No.: ${escHtml(report.appliance_model)}</small>` : ''}</td>
                         <td>${escHtml(serviceTypes)}</td>
                         <td>${dateIn}</td>
                         <td>${dateOfStatus}</td>
@@ -3254,7 +3276,7 @@ try {
             }
         }
 
-        // Render print modal with report details as a screenshot
+        // Render the report directly so it uses the full printable width.
         async function renderPrintModal(reportId) {
             try {
                 showLoading(true, '#printReportModal');
@@ -3266,66 +3288,7 @@ try {
                 }
 
                 const report = response.data;
-                
-                // Create a temporary container to build the formatted report
-                const tempContainer = document.createElement('div');
-                tempContainer.id = 'temp-screenshot-container';
-                tempContainer.style.position = 'absolute';
-                tempContainer.style.left = '-9999px';
-                tempContainer.style.top = '-9999px';
-                tempContainer.style.width = '900px';
-                tempContainer.style.background = '#ffffff';
-                tempContainer.style.padding = '25px';
-                tempContainer.style.fontSize = '13px';
-                tempContainer.style.lineHeight = '1.8';
-                tempContainer.style.fontFamily = 'Arial, sans-serif';
-                tempContainer.style.color = '#000';
-                
-                // Format dates
-                const dateIn = report.date_in ? new Date(report.date_in).toLocaleDateString() : '';
-                const dop = report.dop ? new Date(report.dop).toLocaleDateString() : '';
-                const dateRepaired = report.date_repaired ? new Date(report.date_repaired).toLocaleDateString() : '';
-
-                // Format service types
-                let serviceTypes = '';
-                if (report.service_types && Array.isArray(report.service_types)) {
-                    serviceTypes = report.service_types.join(', ');
-                } else if (typeof report.service_types === 'string') {
-                    serviceTypes = report.service_types;
-                }
-
-                // SERVICE REPORT format (SERVICE REPORT.xlsx) with Terms and Condition
-                const printContentHtml = buildServiceReportHtml(report, 2);
-
-                tempContainer.innerHTML = printContentHtml;
-                document.body.appendChild(tempContainer);
-
-                // Wait for images/content to load
-                await new Promise(resolve => setTimeout(resolve, 500));
-
-                // Capture the formatted report as a screenshot
-                const canvas = await html2canvas(tempContainer, {
-                    backgroundColor: '#ffffff',
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: true,
-                    logging: false
-                });
-                
-                // Convert canvas to image
-                const screenshotImage = canvas.toDataURL('image/png');
-                
-                // Remove temporary container
-                document.body.removeChild(tempContainer);
-                
-                // Inject the screenshot image into the print body
-                const screenshotHtml = `
-                    <div style="text-align: center; width: 100%; height: auto;">
-                        <img src="${screenshotImage}" style="max-width: 100%; height: auto; border: none; display: block;" />
-                    </div>
-                `;
-                
-                $('#print-report-body').html(screenshotHtml);
+                $('#print-report-body').html(buildServiceReportHtml(report, 2));
                 showLoading(false, '#printReportModal');
 
             } catch (error) {

@@ -1,7 +1,7 @@
 <?php
 /**
  * SERVICE REPORT print rendering (SERVICE REPORT.xlsx layout + Terms and Condition).
- * Two copies are stacked so they fit on a single A4 page.
+ * Two copies are stacked to fit on a single Letter page.
  */
 
 const SR_PRINT_BLUE  = '#1f4aa8';
@@ -34,9 +34,9 @@ function srPrintMoney($v): string
 
 function srPrintCheckBox(string $label, bool $checked, string $color = ''): string
 {
-    return '<span style="display:inline-block;width:46px;height:20px;border:1px solid #000;vertical-align:middle;text-align:center;line-height:18px;font-weight:bold;font-size:14px;">'
+    return '<span style="display:inline-block;width:42px;height:20px;border:1px solid #000;vertical-align:middle;text-align:center;line-height:18px;font-weight:bold;font-size:12px;">'
         . ($checked ? '&#10003;' : '&nbsp;') . '</span>'
-        . '<span style="display:inline-block;vertical-align:middle;font-weight:bold;font-size:12px;margin:0 22px 0 6px;' . ($color !== '' ? 'color:' . $color . ';' : '') . '">' . $label . '</span>';
+        . '<span style="display:inline-block;vertical-align:middle;font-weight:bold;font-size:10px;margin:0 12px 0 4px;' . ($color !== '' ? 'color:' . $color . ';' : '') . '">' . $label . '</span>';
 }
 
 function srPrintServiceReportTerms(): array
@@ -52,7 +52,7 @@ function srPrintServiceReportTerms(): array
 
 function renderServiceReportCopy(array $r): string
 {
-    $CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;overflow-wrap:anywhere;word-break:break-word;';
+    $CELL = 'border:1px solid #000;padding:2px 4px;vertical-align:middle;font-size:10px;height:22px;overflow-wrap:anywhere;word-break:break-word;';
     $LBL  = $CELL . 'font-weight:bold;';
     $NB   = 'border:none;';
 
@@ -131,7 +131,7 @@ function renderServiceReportCopy(array $r): string
         return '<td style="' . $LBL . '">' . $label . '</td><td style="' . $CELL . 'word-break:break-all;">' . $value . '</td>';
     };
     $chargeRow = function (string $label, string $value, bool $bold, bool $last) use ($CELL): string {
-        $fw = ($bold ? 'font-weight:bold;' : '') . 'height:30px;';
+        $fw = ($bold ? 'font-weight:bold;' : '') . 'height:22px;';
         return '<tr>'
             . '<td style="' . $CELL . $fw . 'border-top:none;border-bottom:' . ($last ? '1px solid #000' : 'none') . ';border-right:none;">' . $label . '</td>'
             . '<td style="' . $CELL . $fw . 'border-top:none;border-left:none;border-bottom:2px solid #000;text-align:right;">' . $value . '</td>'
@@ -168,15 +168,15 @@ function renderServiceReportCopy(array $r): string
         . srPrintCheckBox('IN WTY', $inWarranty, SR_PRINT_GREEN) . srPrintCheckBox('OUT WTY', $outWarranty, SR_PRINT_RED);
 
     return ''
-        . '<div class="sr-copy" style="font-family:Arial,sans-serif;color:#000;font-size:12px;margin-bottom:24px;page-break-inside:avoid;">'
+        . '<div class="sr-copy" style="font-family:Arial,sans-serif;color:#000;font-size:10px;margin:0 0 8px;padding-top:0.08in;page-break-inside:avoid;break-inside:avoid;">'
 
         . '<table style="width:100%;border-collapse:collapse;"><tr>'
-        . '<td style="width:66%;text-align:center;font-weight:bold;font-size:24px;color:' . SR_PRINT_BLUE . ';padding:0;">101 REPAIR SHOP</td>'
-        . '<td style="width:34%;text-align:center;font-weight:bold;font-size:15px;padding:0;">SERVICE REPORT</td>'
+        . '<td style="width:66%;text-align:center;font-weight:bold;font-size:12px;color:' . SR_PRINT_BLUE . ';padding:0;">101 REPAIR SHOP</td>'
+        . '<td style="width:34%;text-align:center;font-weight:bold;font-size:12px;padding:0;">SERVICE REPORT</td>'
         . '</tr></table>'
-        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:13px;color:#222;padding-top:2px;">AUTHORIZED SERVICE CENTER</div>'
-        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:10px;padding:1px 0;">5R BUILDING, PUROK SUAYBAGUIO, MAGUGPO NORTH, TAGUM CITY</div>'
-        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:11px;padding:1px 0 6px 0;">'
+        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;color:#222;padding-top:1px;">AUTHORIZED SERVICE CENTER</div>'
+        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;padding:1px 0;">5R BUILDING, PUROK SUAYBAGUIO, MAGUGPO NORTH, TAGUM CITY</div>'
+        . '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;padding:1px 0 3px 0;">'
         . '<span style="color:' . SR_PRINT_RED . ';">Cell #: 09559313860 (LG/TCL)</span> / <span style="color:' . SR_PRINT_BLUE . ';">09059031383 (SAMSUNG/HAIER/KONZERT)</span></div>'
 
         . '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">'
@@ -207,15 +207,15 @@ function renderServiceReportCopy(array $r): string
         . $partsBody
 
         . '<tr>'
-        . '<td colspan="2" style="' . $CELL . 'font-size:11px;"><b>RECEPTIONIST:</b> ' . $receptionist . '</td>'
-        . '<td style="' . $CELL . 'font-size:11px;"><b>SUPERVISOR:</b> ' . $supervisor . '</td>'
-        . '<td colspan="2" style="' . $CELL . 'font-size:11px;"><b>TECHNICIAN:</b> ' . $technician . '</td>'
-        . '<td colspan="2" style="' . $CELL . 'font-size:11px;"><b style="color:' . SR_PRINT_RED . ';">RELEASED BY:</b> ' . $releasedBy . '</td>'
-        . '<td style="' . $CELL . 'font-size:11px;"><b>CUSTOMER SIGNATURE:</b></td>'
+        . '<td colspan="2" style="' . $CELL . 'font-size:10px;"><b>RECEPTIONIST:</b> ' . $receptionist . '</td>'
+        . '<td style="' . $CELL . 'font-size:10px;"><b>SUPERVISOR:</b> ' . $supervisor . '</td>'
+        . '<td colspan="2" style="' . $CELL . 'font-size:10px;"><b>TECHNICIAN:</b> ' . $technician . '</td>'
+        . '<td colspan="2" style="' . $CELL . 'font-size:10px;"><b style="color:' . SR_PRINT_RED . ';">RELEASED BY:</b> ' . $releasedBy . '</td>'
+        . '<td style="' . $CELL . 'font-size:10px;"><b>CUSTOMER SIGNATURE:</b></td>'
         . '</tr>'
         . '</table>'
 
-        . '<div style="width:84%;margin-top:3px;font-size:10px;line-height:1.25;">'
+        . '<div style="width:84%;margin-top:2px;font-size:8px;line-height:1.1;">'
         . '<div>TERMS AND CONDITION:</div>' . $termsHtml . '</div>'
 
         . '</div>';
@@ -223,7 +223,7 @@ function renderServiceReportCopy(array $r): string
 
 function renderServiceReportHtml(array $data, int $copies = 2): string
 {
-    $out = '<div style="background:#fff;color:#000;font-family:Arial,sans-serif;">';
+    $out = '<div class="sr-report-copies" style="background:#fff;color:#000;font-family:Arial,sans-serif;">';
     for ($i = 0; $i < $copies; $i++) {
         $out .= renderServiceReportCopy($data);
     }

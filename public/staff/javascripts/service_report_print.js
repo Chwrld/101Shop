@@ -1,6 +1,6 @@
 // =============================================================
 // SERVICE REPORT print format (SERVICE REPORT.xlsx layout + Terms)
-// Two copies are stacked so they fit on a single A4 page.
+// Two copies are stacked to fit on a single Letter page.
 // =============================================================
 
 // Verbatim from SERVICE REPORT.xlsx (line breaks collapsed; trailing artifacts dropped)
@@ -15,7 +15,7 @@ var SR_BLUE = '#1f4aa8';
 var SR_RED = '#d71920';
 var SR_GREEN = '#00a651';
 
-var CELL = 'border:1px solid #000;padding:2px 5px;vertical-align:middle;font-size:13px;height:24px;overflow-wrap:anywhere;word-break:break-word;';
+var CELL = 'border:1px solid #000;padding:2px 4px;vertical-align:middle;font-size:10px;height:22px;overflow-wrap:anywhere;word-break:break-word;';
 var LBL = CELL + 'font-weight:bold;';
 
 // Some stored values were HTML-escaped more than once (e.g. "&amp;amp;#039;"), so decode before escaping.
@@ -47,9 +47,9 @@ function srMoney(v) {
 }
 
 function srCheckBox(label, checked, color) {
-    return '<span style="display:inline-block;width:46px;height:20px;border:1px solid #000;vertical-align:middle;text-align:center;line-height:18px;font-weight:bold;font-size:14px;">' +
+    return '<span style="display:inline-block;width:42px;height:20px;border:1px solid #000;vertical-align:middle;text-align:center;line-height:18px;font-weight:bold;font-size:12px;">' +
         (checked ? '&#10003;' : '&nbsp;') + '</span>' +
-        '<span style="display:inline-block;vertical-align:middle;font-weight:bold;font-size:12px;margin:0 22px 0 6px;' + (color ? 'color:' + color + ';' : '') + '">' + label + '</span>';
+        '<span style="display:inline-block;vertical-align:middle;font-weight:bold;font-size:10px;margin:0 12px 0 4px;' + (color ? 'color:' + color + ';' : '') + '">' + label + '</span>';
 }
 
 // Build one SERVICE REPORT copy as HTML, matching the SERVICE REPORT layout.
@@ -156,16 +156,16 @@ function serviceReportCopy(report) {
     }).join('');
 
     return '' +
-        '<div class="sr-copy" style="font-family:Arial,sans-serif;color:#000;font-size:12px;margin-bottom:24px;">' +
+        '<div class="sr-copy" style="font-family:Arial,sans-serif;color:#000;font-size:10px;margin-bottom:8px;padding-top:0.08in;">' +
 
         // header
         '<table style="width:100%;border-collapse:collapse;"><tr>' +
-        '<td style="width:66%;text-align:center;font-weight:bold;font-size:24px;color:' + SR_BLUE + ';padding:0;">101 REPAIR SHOP</td>' +
-        '<td style="width:34%;text-align:center;font-weight:bold;font-size:15px;padding:0;">SERVICE REPORT</td>' +
+        '<td style="width:66%;text-align:center;font-weight:bold;font-size:12px;color:' + SR_BLUE + ';padding:0;">101 REPAIR SHOP</td>' +
+        '<td style="width:34%;text-align:center;font-weight:bold;font-size:12px;padding:0;">SERVICE REPORT</td>' +
         '</tr></table>' +
-        '<div style="width:66%;text-align:center;font-weight:bold;font-size:13px;color:#222;padding-top:2px;">AUTHORIZED SERVICE CENTER</div>' +
-        '<div style="width:66%;text-align:center;font-weight:bold;font-size:10px;padding:1px 0;">5R BUILDING, PUROK SUAYBAGUIO, MAGUGPO NORTH, TAGUM CITY</div>' +
-        '<div style="width:66%;text-align:center;font-weight:bold;font-size:11px;padding:1px 0 6px 0;">' +
+        '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;color:#222;padding-top:1px;">AUTHORIZED SERVICE CENTER</div>' +
+        '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;padding:1px 0;">5R BUILDING, PUROK SUAYBAGUIO, MAGUGPO NORTH, TAGUM CITY</div>' +
+        '<div style="width:66%;text-align:center;font-weight:bold;font-size:12px;padding:1px 0 3px 0;">' +
         '<span style="color:' + SR_RED + ';">Cell #: 09559313860 (LG/TCL)</span> / <span style="color:' + SR_BLUE + ';">09059031383 (SAMSUNG/HAIER/KONZERT)</span></div>' +
 
         '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">' +
@@ -210,16 +210,16 @@ function serviceReportCopy(report) {
 
         // signatories
         '<tr>' +
-        '<td colspan="2" style="' + CELL + 'font-size:11px;"><b>RECEPTIONIST:</b> ' + receptionist + '</td>' +
-        '<td style="' + CELL + 'font-size:11px;"><b>SUPERVISOR:</b> ' + supervisor + '</td>' +
-        '<td colspan="2" style="' + CELL + 'font-size:11px;"><b>TECHNICIAN:</b> ' + technician + '</td>' +
-        '<td colspan="2" style="' + CELL + 'font-size:11px;"><b style="color:' + SR_RED + ';">RELEASED BY:</b> ' + releasedBy + '</td>' +
-        '<td style="' + CELL + 'font-size:11px;"><b>CUSTOMER SIGNATURE:</b></td>' +
+        '<td colspan="2" style="' + CELL + 'font-size:10px;"><b>RECEPTIONIST:</b> ' + receptionist + '</td>' +
+        '<td style="' + CELL + 'font-size:10px;"><b>SUPERVISOR:</b> ' + supervisor + '</td>' +
+        '<td colspan="2" style="' + CELL + 'font-size:10px;"><b>TECHNICIAN:</b> ' + technician + '</td>' +
+        '<td colspan="2" style="' + CELL + 'font-size:10px;"><b style="color:' + SR_RED + ';">RELEASED BY:</b> ' + releasedBy + '</td>' +
+        '<td style="' + CELL + 'font-size:10px;"><b>CUSTOMER SIGNATURE:</b></td>' +
         '</tr>' +
         '</table>' +
 
         // TERMS AND CONDITION
-        '<div style="width:84%;margin-top:3px;font-size:10px;line-height:1.25;">' +
+        '<div style="width:84%;margin-top:2px;font-size:8px;line-height:1.1;">' +
         '<div>TERMS AND CONDITION:</div>' + terms + '</div>' +
 
         '</div>';
@@ -228,7 +228,7 @@ function serviceReportCopy(report) {
 // Build the full printable SERVICE REPORT (two copies on one page, like SERVICE REPORT.xlsx).
 function buildServiceReportHtml(report, copies) {
     copies = copies == null ? 2 : copies;
-    var out = '<div style="background:#fff;color:#000;font-family:Arial,sans-serif;">';
+    var out = '<div class="sr-report-copies" style="background:#fff;color:#000;font-family:Arial,sans-serif;">';
     for (var i = 0; i < copies; i++) {
         out += serviceReportCopy(report);
     }

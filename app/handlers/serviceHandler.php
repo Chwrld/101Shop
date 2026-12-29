@@ -760,12 +760,23 @@ class ServiceHandler {
             }
             $commentsTable->free();
 
+            $applianceIdColumn = $this->conn->query("SHOW COLUMNS FROM {$this->servicereport_table} LIKE 'appliance_id'");
+            if ($applianceIdColumn === false) {
+                throw new RuntimeException('Unable to check service report appliance ID column: ' . $this->conn->error);
+            }
+            $hasApplianceId = $applianceIdColumn->num_rows > 0;
+            $applianceIdColumn->free();
+            $applianceModelSelect = $hasApplianceId ? 'a.model_no AS appliance_model' : 'NULL AS appliance_model';
+            $applianceJoin = $hasApplianceId ? 'LEFT JOIN appliances a ON sr.appliance_id = a.appliance_id' : '';
+
             $stmt = $this->conn->prepare("
                 SELECT sr.*,
                 sd.service_types, sd.total_amount,
+                $applianceModelSelect,
                 $whyStatusSelect
                 FROM {$this->servicereport_table} sr 
                 LEFT JOIN {$this->servicedetail_table} sd ON sr.report_id = sd.report_id
+                $applianceJoin
                 ORDER BY sr.report_id DESC
                 LIMIT ? OFFSET ?
             ");
@@ -790,6 +801,10 @@ class ServiceHandler {
             $reports = [];
             while($row = $result->fetch_assoc()) {
                 $row['total_amount'] = floatval($row['total_amount'] ?? 0);
+                if (empty($row['appliance_model'])) {
+                    $appliance = $this->findReportAppliance($row);
+                    $row['appliance_model'] = $appliance['model_no'] ?? null;
+                }
 
                 if(!empty($row['service_types'])) {
                    if(substr($row['service_types'], 0, 1) === '[') {
